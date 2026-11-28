@@ -78,6 +78,20 @@
   .faq p { margin: 0 0 1mm; }
   .mark { outline: 2.6px solid #e53935; outline-offset: .8mm; border-radius: 1.6mm; position: relative; z-index: 2; }
   .tapin { display: table; margin: 2mm auto 0; background: #e53935; color: #fff; font-size: 7pt; font-weight: bold; padding: .8mm 2.4mm; border-radius: 2mm; position: relative; z-index: 2; }
+  .phone.sm { width: 54mm; height: 112mm; border-radius: 8mm; padding: 2.2mm; }
+  .phone.sm .scr { border-radius: 6mm; font-size: 7.8pt; }
+  .sec { background: #f3f5f8; padding: 1.6mm 3.5mm; font-size: 7.5pt; color: #667; font-weight: bold; border-bottom: 1px solid #e6e6e6; }
+  .kv { display: flex; justify-content: space-between; align-items: center; padding: 2.4mm 3.5mm; border-bottom: 1px solid #efefef; }
+  .kv span:last-child { color: #888; }
+  .seg { display: flex; background: #eceff3; border-radius: 3mm; font-size: 6.5pt; }
+  .seg i { font-style: normal; padding: .8mm 1.8mm; border-radius: 3mm; }
+  .seg i.on { background: #fff; font-weight: bold; box-shadow: 0 .3mm .8mm rgba(0,0,0,.15); }
+  .tog { width: 8mm; height: 4.4mm; border-radius: 2.2mm; background: #34c759; position: relative; }
+  .tog::after { content: ""; position: absolute; right: .5mm; top: .5mm; width: 3.4mm; height: 3.4mm; border-radius: 50%; background: #fff; }
+  .fpg { width: 6mm; height: 6mm; border-radius: 1.4mm; background: #e53935; flex: none; position: relative; }
+  .fpg::after { content: ""; position: absolute; left: 1.4mm; top: 1.4mm; width: 2.2mm; height: 2.2mm; background: #fff; }
+  .lbl { text-align: center; font-size: 10pt; color: #667; margin-top: 2mm; }
+  .lbl b { color: #0b3d91; }
 </style>
 </head>
 <body>
@@ -189,7 +203,7 @@
 <!-- ============ PASSO 3 ============ -->
 <section class="page">
   <h2><span class="n">3</span>Aggiungi il tuo conto</h2>
-  <p class="lead">Ora devi dire all'app che vuoi entrare in un conto che <b>hai già</b>.</p>
+  <p class="lead">Ora devi aprire la pagina per aggiungere un conto.</p>
   <div class="two">
     <div>
       <p><span class="os and">Android</span></p>
@@ -197,20 +211,19 @@
         <li>Tocca il menu <b>&#9776;</b> (tre righe) in alto a sinistra.</li>
         <li>Tocca <b>Gestisci conti</b>.</li>
         <li>Tocca il <b>+</b> in alto a destra.</li>
-        <li>Scegli <b>Accedi a un conto esistente</b>.</li>
+        <li>Si apre la ricerca dei broker: vai al passo 4.</li>
       </ol>
     </div>
     <div>
       <p><span class="os ios">iPhone</span></p>
       <ol>
         <li>Tocca <b>Impostazioni</b> nella barra in basso.</li>
-        <li>Tocca <b>Nuovo conto</b> (in alto).</li>
-        <li>Scegli <b>Accedi a un conto esistente</b>.</li>
+        <li>Tocca <b>Nuovo account</b> (in alto).</li>
+        <li>Si apre la ricerca dei broker: vai al passo 4.</li>
       </ol>
     </div>
   </div>
   <div style="display:flex;gap:10mm;justify-content:center;margin-top:5mm">
-    <!-- Android gestisci conti -->
     <div>
       <div class="phone">
         <div class="scr">
@@ -221,22 +234,25 @@
           <div style="padding:6mm 4mm;color:#888;text-align:center">Nessun conto collegato</div>
         </div>
       </div>
-      <p style="text-align:center;font-size:10pt;color:#667;margin-top:2mm">Android: schermata "Gestisci conti"</p>
+      <p class="lbl">Android: "Gestisci conti"</p>
     </div>
-    <!-- scelta -->
     <div>
       <div class="phone">
         <div class="scr">
           <div class="notch"></div>
           <div class="sbar"><span>9:41</span><span>5G</span></div>
-          <div class="topbar"><span>&#8592;</span><span>Nuovo conto</span></div>
-          <div class="row" style="padding:4mm 3.5mm"><div class="ico" style="background:#e3eefc"></div><div><b>Apri un conto demo</b><small>Soldi virtuali, per provare</small></div></div>
-          <div class="row" style="padding:4mm 3.5mm"><div class="ico" style="background:#e3eefc"></div><div><b>Apri un conto reale</b><small>Registrazione presso un broker</small></div></div>
-          <div class="row mark" style="padding:4mm 3.5mm;margin:0 1.5mm"><div class="ico" style="background:#1565c0"></div><div><b>Accedi a un conto esistente</b><small>Hai già login e password</small></div></div>
-          <div class="tapin">Scegli questa</div>
+          <div class="topbar"><span>Impostazioni</span></div>
+          <div class="row mark" style="padding:3.5mm;margin:1.5mm 1.5mm 0"><div class="ico" style="background:#1565c0"></div><div><b>Nuovo account</b><small>Aggiungi un conto</small></div></div>
+          <div class="tapin">Tocca qui</div>
+          <div class="row" style="margin-top:2mm"><div class="ico" style="background:#e3eefc"></div><div>Messaggi</div></div>
+          <div class="row"><div class="ico" style="background:#e3eefc"></div><div>Grafici</div></div>
+          <div class="row"><div class="ico" style="background:#e3eefc"></div><div>Lingua</div></div>
+          <div class="tabs">
+            <div><b></b>Quotazioni</div><div><b></b>Grafici</div><div><b></b>Trade</div><div><b></b>Storico</div><div class="on"><b></b>Impost.</div>
+          </div>
         </div>
       </div>
-      <p style="text-align:center;font-size:10pt;color:#667;margin-top:2mm">Android e iPhone: scelta del tipo di conto</p>
+      <p class="lbl">iPhone: "Impostazioni"</p>
     </div>
   </div>
   <div class="foot"><span>Guida MetaTrader 5 da telefono</span><span>4</span></div>
@@ -245,31 +261,56 @@
 <!-- ============ PASSO 4 ============ -->
 <section class="page">
   <h2><span class="n">4</span>Cerca Fortune Prime e scegli il server</h2>
-  <div class="step">
-    <div class="txt">
-      <ol>
-        <li>Nella barra di ricerca in alto scrivi <span class="pill">Fortune Prime</span></li>
-        <li>Compare un elenco: tocca <b>Fortune Prime Limited</b>.</li>
-        <li>Compaiono i server: tocca <span class="pill">FortunePrime-Live2</span>. Attenzione al <b>2</b> finale: non scegliere quello senza numero né quello Demo.</li>
-      </ol>
-      <div class="tip"><b>Non trovi il broker?</b><br>
-        &bull; Controlla di averlo scritto bene (prova anche solo la prima parola).<br>
-        &bull; Prova a scrivere direttamente il nome del server: <b>FortunePrime-Live2</b>.<br>
-        &bull; Controlla di essere connesso a internet.</div>
-      <div class="warn"><b>Solo FortunePrime-Live2.</b> Se scegli un altro server (per esempio uno con scritto "Demo" o un "Live" senza il 2) l'app dirà "Conto non valido" anche se la password è giusta.</div>
-    </div>
-    <div class="phone">
-      <div class="scr">
-        <div class="notch"></div>
-        <div class="sbar"><span>9:41</span><span>5G</span></div>
-        <div class="topbar"><span>&#8592;</span><span>Trova il broker</span></div>
-        <div class="search" style="border:1.5px solid #1565c0;background:#fff;color:#222">&#x2315;&nbsp; Fortune Prime<span style="color:#1565c0">|</span></div>
-        <div class="row"><div class="ico" style="background:#ffd54f"></div><div><b>Fortune Prime Limited</b><small>3 server</small></div></div>
-        <div class="row" style="padding-left:12mm"><div><b>FortunePrime-Demo</b><small>Conti demo</small></div></div>
-        <div class="row" style="padding-left:12mm"><div><b>FortunePrime-Live</b><small>Conti reali</small></div></div>
-        <div class="row mark" style="padding-left:12mm;background:#e3eefc;margin:0 1.5mm"><div><b>FortunePrime-Live2</b><small>Conti reali</small></div></div>
-        <div class="tapin">Scegli FortunePrime-Live2</div>
+  <ol>
+    <li>Nella barra di ricerca scrivi <span class="pill">Fortune Prime</span> e tocca <b>Fortune Prime Limited</b> <b>(A)</b>.</li>
+    <li>Si apre la pagina di Fortune Prime. Nella parte <b>Usa account esistente</b> tocca la riga <b>Server</b> <b>(B)</b>.<br><span style="font-size:10.5pt;color:#667">Su Android, se ti chiede che tipo di conto, scegli <b>Accedi a un conto esistente</b>.</span></li>
+    <li>Nell'elenco dei server tocca <span class="pill">FortunePrime-Live2</span> <b>(C)</b>, poi torna indietro.</li>
+  </ol>
+  <div class="warn" style="margin-bottom:5mm"><b>Attenzione:</b> l'app all'inizio mette da sola <b>FortunePrime-Demo2</b>, che è il server dei conti <b>finti</b>. Se non lo cambi in <b>FortunePrime-Live2</b> l'app dirà "Conto non valido" anche se la password è giusta.</div>
+  <div style="display:flex;gap:5mm;justify-content:center">
+    <div>
+      <div class="phone sm">
+        <div class="scr">
+          <div class="notch"></div>
+          <div class="sbar"><span>9:41</span><span>5G</span></div>
+          <div class="topbar"><span>&#8592;</span><span>Trova il broker</span></div>
+          <div class="search" style="border:1.5px solid #1565c0;background:#fff;color:#222">&#x2315;&nbsp; Fortune Prime<span style="color:#1565c0">|</span></div>
+          <div class="row mark" style="margin:0 1.5mm"><div class="fpg"></div><div><b>Fortune Prime Limited</b></div></div>
+          <div class="tapin">Tocca qui</div>
+        </div>
       </div>
+      <p class="lbl"><b>A</b> &middot; Cerca il broker</p>
+    </div>
+    <div>
+      <div class="phone sm">
+        <div class="scr">
+          <div class="notch"></div>
+          <div class="sbar"><span>9:41</span><span>5G</span></div>
+          <div class="topbar"><span>&#8592;</span><div class="fpg"></div><span>Fortune Prime Limited</span></div>
+          <div class="sec">Registra un nuovo account</div>
+          <div class="row"><div><b>Account Demo</b><small>Per imparare e fare prove</small></div><span style="margin-left:auto;color:#aaa">&#8250;</span></div>
+          <div class="sec">Usa account esistente</div>
+          <div class="kv"><span>Tipo</span><div class="seg"><i class="on">Conto di Trading</i><i>ID client</i></div></div>
+          <div class="kv mark" style="margin:0 1.5mm"><span>Server</span><span>FortunePrime-Demo2 &#8250;</span></div>
+          <div class="tapin">Tocca "Server"</div>
+          <div class="kv"><span>Login</span><span>inserisci login</span></div>
+          <div class="kv"><span>Password</span><span>inserisci password</span></div>
+        </div>
+      </div>
+      <p class="lbl"><b>B</b> &middot; Tocca "Server"</p>
+    </div>
+    <div>
+      <div class="phone sm">
+        <div class="scr">
+          <div class="notch"></div>
+          <div class="sbar"><span>9:41</span><span>5G</span></div>
+          <div class="topbar"><span>&#8592;</span><span style="flex:1;text-align:center;margin-right:4mm">Server</span></div>
+          <div class="kv" style="margin-top:3mm"><span>FortunePrime-Demo2</span><span style="color:#1565c0;font-weight:bold">&#10003;</span></div>
+          <div class="kv mark" style="margin:0 1.5mm;background:#e3eefc"><span><b>FortunePrime-Live2</b></span><span></span></div>
+          <div class="tapin">Scegli FortunePrime-Live2</div>
+        </div>
+      </div>
+      <p class="lbl"><b>C</b> &middot; Scegli il Live2</p>
     </div>
   </div>
   <div class="foot"><span>Guida MetaTrader 5 da telefono</span><span>5</span></div>
@@ -281,11 +322,11 @@
   <div class="step">
     <div class="txt">
       <ol>
-        <li>Nel campo <b>Login</b> scrivi il <b>numero del conto</b> (solo numeri).</li>
-        <li>Nel campo <b>Password</b> scrivi la password. Attenzione a maiuscole/minuscole e a non lasciare spazi in fondo.</li>
-        <li>Controlla che il <b>Server</b> mostrato sia <b>FortunePrime-Live2</b>.</li>
+        <li>Sulla stessa pagina, controlla che <b>Tipo</b> sia <b>Conto di Trading</b> e che <b>Server</b> sia <b>FortunePrime-Live2</b>.</li>
+        <li>Tocca <b>Login</b> e scrivi il <b>numero del conto</b> (solo numeri).</li>
+        <li>Tocca <b>Password</b> e scrivi la password. Attenzione a maiuscole/minuscole e a non lasciare spazi in fondo.</li>
         <li>Lascia attivo <b>Salva password</b>, così non dovrai riscriverla ogni volta.</li>
-        <li>Tocca <b>Accedi</b> (Android) oppure <b>Login / Entra</b> (iPhone).</li>
+        <li>Tocca <b>Entra</b> in basso (su Android può chiamarsi <b>Accedi</b>).</li>
       </ol>
       <div class="tip"><b>Trucco:</b> se copi la password dall'email, a volte viene copiato anche uno spazio in fondo che la rende sbagliata. Se non entra, prova a scriverla a mano.</div>
       <div class="warn"><b>Password "investor".</b> Alcuni broker danno due password: quella <b>principale</b> (per operare) e quella <b>investor</b> (solo per guardare). Con la password investor entri, ma non puoi aprire ordini.</div>
@@ -294,13 +335,15 @@
       <div class="scr">
         <div class="notch"></div>
         <div class="sbar"><span>9:41</span><span>5G</span></div>
-        <div class="topbar"><span>&#8592;</span><span>Accedi al conto</span></div>
-        <div class="row" style="border:none"><div class="ico" style="background:#ffd54f"></div><div><b>Fortune Prime Limited</b><small>FortunePrime-Live2</small></div></div>
-        <div class="field mark"><label>Login</label><div class="num">51234567</div></div>
-        <div class="field mark"><label>Password</label><div>&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;</div></div>
-        <div class="field"><label>Server</label><div>FortunePrime-Live2</div></div>
-        <div style="margin:3mm 3.5mm;font-size:8.5pt"><span class="check">&#10003;</span>Salva password</div>
-        <div class="btn mark" style="margin-top:5mm">ACCEDI</div>
+        <div class="topbar"><span>&#8592;</span><div class="fpg"></div><span>Fortune Prime Limited</span></div>
+        <div class="sec">Usa account esistente</div>
+        <div class="kv"><span>Tipo</span><div class="seg"><i class="on">Conto di Trading</i><i>ID client</i></div></div>
+        <div class="kv"><span>Server</span><span style="color:#222">FortunePrime-Live2 &#8250;</span></div>
+        <div class="kv mark" style="margin:0 1.5mm"><span>Login</span><span class="num" style="color:#222">51234567</span></div>
+        <div class="kv mark" style="margin:1.5mm 1.5mm 0"><span>Password</span><span style="color:#222">&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;</span></div>
+        <div class="kv"><span>Salva password</span><div class="tog"></div></div>
+        <div style="text-align:center;color:#888;font-size:7.5pt;margin-top:2mm">Password dimenticata?</div>
+        <div class="btn mark" style="margin:12mm 14mm 0;border-radius:5mm">Entra</div>
         <div class="tapin">Poi tocca qui</div>
       </div>
     </div>
@@ -323,8 +366,8 @@
       <h3 style="font-size:13pt;margin:7mm 0 1mm;color:#0b3d91">Vuoi vedere l'oro (XAUUSD)?</h3>
       <ol>
         <li>Tocca <b>Quotazioni</b> nella barra in basso.</li>
-        <li>Tocca il <b>+</b> in alto e cerca <span class="pill">XAUUSD</span> (o <span class="pill">GOLD</span>: dipende dal broker, a volte con una lettera in fondo, es. XAUUSD-E).</li>
-        <li>Tocca il simbolo per aggiungerlo all'elenco.</li>
+        <li>Tocca il <b>+</b> (o la lente) in alto e scrivi direttamente <span class="pill">XAUUSD-p</span> &mdash; su Fortune Prime l'oro si chiama così.</li>
+        <li>Tocca <b>XAUUSD-p</b> per aggiungerlo all'elenco. Usa sempre questo simbolo, non altri "XAUUSD" con finali diversi.</li>
       </ol>
     </div>
     <div class="phone">
@@ -355,7 +398,7 @@
   <p class="lead">I problemi più comuni alla prima connessione e come risolverli.</p>
 
   <h3>"Conto non valido" / "Invalid account"</h3>
-  <p>Quasi sempre è il <b>server sbagliato</b> (es. hai scelto <i>FortunePrime-Live</i> invece di <i>FortunePrime-Live2</i>, o un server <i>Demo</i>). Torna al passo 4 e scegli <b>FortunePrime-Live2</b>. Controlla anche di aver scritto bene il numero di login.</p>
+  <p>Quasi sempre è il <b>server sbagliato</b> &mdash; di solito è rimasto <i>FortunePrime-Demo2</i>, che l'app mette da sola. Torna al passo 4, tocca <b>Server</b> e scegli <b>FortunePrime-Live2</b>. Controlla anche di aver scritto bene il numero di login.</p>
 
   <h3>"Password errata" / "Invalid password"</h3>
   <p>Riscrivi la password <b>a mano</b>, facendo attenzione a maiuscole/minuscole e a spazi in fondo. Se ancora non va, chiedi a chi ti ha aperto il conto di reimpostarla.</p>
@@ -370,7 +413,7 @@
   <p>Forse sei entrato in un <b>conto demo</b> creato automaticamente. Vai in <b>Gestisci conti</b> / <b>Impostazioni</b> e tocca il conto con il tuo numero di login.</p>
 
   <h3>Non trovo l'oro (XAUUSD) tra le quotazioni</h3>
-  <p>Ogni broker lo chiama in modo un po' diverso: prova a cercare <b>XAU</b> o <b>GOLD</b>.</p>
+  <p>Su Fortune Prime il simbolo dell'oro è <b>XAUUSD-p</b>: scrivilo così, intero, nella ricerca delle Quotazioni.</p>
 
   <div class="tip" style="margin-top:8mm">Se dopo questi controlli non riesci ancora ad entrare, scrivi a chi ti ha aperto il conto indicando <b>il numero di login</b>, <b>il server che hai scelto</b> e <b>il messaggio di errore</b> che vedi (puoi mandare uno screenshot, ma <b>senza la password</b>).</div>
 
