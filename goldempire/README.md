@@ -103,6 +103,10 @@ Quando è tutto ok metti `TRADING_ENABLED=true`.
 Se il PC era spento all'orario previsto, il messaggio parte appena il bot si riavvia (entro 3 ore). Ogni messaggio parte una sola volta.
 I testi si modificano in `messages.py`.
 
+**BE:** un'operazione chiusa tra −19,9 e +19,9 pips (TP escluso) è un BE: nel canale esce "OPERAZIONE CHIUSA A BE"
+(senza pips), nei report c'è la riga "⚪ BE" sotto "Perse". Le BE non contano nel win rate (vincenti ÷ (vincenti + perse)),
+ma i loro pips restano nel TOT PIPS. Da +20 pips è vincente, da −20 è persa.
+
 ## Comandi (scrivili in "Messaggi salvati" di Telegram; prefisso in `COMMAND_PREFIX` del .env, NON usare `bot2_` che è dell'altro bot)
 
 `bot3_play`, `bot3_pausa`, `bot3_stop` (chiude tutte le posizioni del bot e si ferma), `bot3_riavvio` (chiude tutto e riparte), `bot3_status`,

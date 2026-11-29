@@ -63,7 +63,19 @@ assert "✅ Vincenti: 1" in daily and "❌ Perse: 1" in daily and "TOT +69 PIPS"
 
 weekly = reports.weekly_report_text(date(2026, 10, 17))
 assert "12 OTT - 16 OTT" in weekly and "Operazioni chiuse: 4" in weekly, weekly
-assert "Win Rate: 50.0%" in weekly and "TOT +421 PIPS" in weekly, weekly
+# 2 vinte, 1 persa, 1 BE: il win rate non conta le BE (2 / 3)
+assert "Win Rate: 66.7%" in weekly and "TOT +421 PIPS" in weekly, weekly
+assert "⚪ BE: 1" in weekly and weekly.index("Perse: 1") < weekly.index("⚪ BE: 1"), weekly
+
+# Chiusure tra -19,9 e +19,9 pips = BE (anche a mano); 20 pips esatti = vincente, -20 = persa
+add_closed(10, "CLOSED_MANUAL", 0.5, at(2026, 11, 3, 10))
+add_closed(11, "CLOSED_SL", -19.9, at(2026, 11, 3, 11))
+add_closed(12, "CLOSED_MANUAL", 19.9, at(2026, 11, 3, 12))
+add_closed(13, "CLOSED_MANUAL", 20.0, at(2026, 11, 3, 13))
+add_closed(14, "CLOSED_SL", -20.0, at(2026, 11, 3, 14))
+d3 = reports.daily_report_text(date(2026, 11, 3))
+assert "Operazioni chiuse: 5" in d3 and "✅ Vincenti: 1" in d3 and "❌ Perse: 1" in d3 and "⚪ BE: 3" in d3, d3
+assert "Win Rate: 50.0%" in d3, d3
 
 monthly = reports.monthly_report_text(date(2026, 10, 31))
 assert "1 OTT - 31 OTT" in monthly and "Operazioni chiuse: 4" in monthly, monthly

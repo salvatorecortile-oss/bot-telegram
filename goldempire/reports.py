@@ -22,9 +22,9 @@ from messages import (
     WEEKLY_REPORT_TEMPLATE,
 )
 
-# Come gli altri bot: un'operazione chiusa a BE (o quasi a zero) non conta
-# ne' come vincente ne' come persa, ma i suoi pips restano nel totale.
-_MIN_PIPS_RESULT = 1.0
+# Operazione chiusa tra -19,9 e +19,9 pips (o BE preso) = BE: non conta ne' come
+# vincente ne' come persa (e nemmeno nel win rate), ma i suoi pips restano nel totale.
+_BE_PIPS = 20.0
 
 _MONTHS = {1: "GEN", 2: "FEB", 3: "MAR", 4: "APR", 5: "MAG", 6: "GIU",
            7: "LUG", 8: "AGO", 9: "SET", 10: "OTT", 11: "NOV", 12: "DIC"}
@@ -64,12 +64,12 @@ def _open_list():
     lines = []
     total = 0.0
     for r in rows:
-        line = f"• XAUUSD {r['direction']} @ {r['open_price']:.2f}"
+        line = f"• XAUUSD {r['direction']}"
         info = positions.get(int(r["position_ticket"] or 0))
         if info:
             profit, volume = info
             total += profit
-            line += f" | {volume:.2f} lot | {profit:+.2f} $"
+            line += f" {profit:+.2f} $"
         lines.append(line)
 
     text = "\n".join(lines) + "\n"
@@ -78,20 +78,38 @@ def _open_list():
     return text
 
 
+def _is_be(r):
+    return r["status"] == "CLOSED_BE" or abs(r["pips"]) < _BE_PIPS
+
+
 def _stats(rows):
     operations = len(rows)
-    wins = sum(1 for r in rows if r["status"] != "CLOSED_BE" and r["pips"] > _MIN_PIPS_RESULT)
-    losses = sum(1 for r in rows if r["status"] != "CLOSED_BE" and r["pips"] < -_MIN_PIPS_RESULT)
+    wins = sum(1 for r in rows if not _is_be(r) and r["pips"] > 0)
+    losses = sum(1 for r in rows if not _is_be(r) and r["pips"] < 0)
     return {
         "operations": operations,
         "wins": wins,
         "losses": losses,
-        "win_rate": (wins / operations * 100.0) if operations else 0.0,
+        "be": sum(1 for r in rows if _is_be(r)),
+        "win_rate": (wins / (wins + losses) * 100.0) if (wins + losses) else 0.0,
         "pips": sum(r["pips"] for r in rows),
         # Operazioni ancora aperte al momento del report.
         "open_operations": len(db.get_open_signals()),
         "open_list": _open_list(),
     }
+
+
+def _render(template, **values):
+    """Report con la riga BE: se il template di messages.py non ha {be}, la aggiunge sotto "Perse"."""
+    text = template.format(**values)
+    if "{be}" not in template:
+        lines = text.split("\n")
+        for i, line in enumerate(lines):
+            if "Perse:" in line:
+                lines.insert(i + 1, f"⚪ BE: {values['be']}")
+                break
+        text = "\n".join(lines)
+    return text
 
 
 def _rows(start_day, end_day_exclusive):
@@ -102,7 +120,7 @@ def _rows(start_day, end_day_exclusive):
 
 def daily_report_text(day):
     stats = _stats(_rows(day, day + timedelta(days=1)))
-    return DAILY_REPORT_TEMPLATE.format(date=day.strftime("%d/%m/%Y"), **stats)
+    return _render(DAILY_REPORT_TEMPLATE, date=day.strftime("%d/%m/%Y"), **stats)
 
 
 def weekly_report_text(day):
@@ -110,14 +128,14 @@ def weekly_report_text(day):
     monday = day - timedelta(days=day.weekday())
     friday = monday + timedelta(days=4)
     stats = _stats(_rows(monday, monday + timedelta(days=7)))
-    return WEEKLY_REPORT_TEMPLATE.format(date_range=f"{_fmt_day(monday)} - {_fmt_day(friday)}", **stats)
+    return _render(WEEKLY_REPORT_TEMPLATE, date_range=f"{_fmt_day(monday)} - {_fmt_day(friday)}", **stats)
 
 
 def monthly_report_text(day):
     first = day.replace(day=1)
     last = day.replace(day=calendar.monthrange(day.year, day.month)[1])
     stats = _stats(_rows(first, last + timedelta(days=1)))
-    return MONTHLY_REPORT_TEMPLATE.format(date_range=f"{_fmt_day(first)} - {_fmt_day(last)}", **stats)
+    return _render(MONTHLY_REPORT_TEMPLATE, date_range=f"{_fmt_day(first)} - {_fmt_day(last)}", **stats)
 
 
 def due_messages(now):

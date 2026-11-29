@@ -122,6 +122,14 @@ async def master():
     await main.source_message_handler(F.event(F.msg(903, close_txt, reply_to=902)))
     assert db.get_signal(open4[0]["source_message_id"])["status"] == "CLOSED_MANUAL"
 
+    # Messaggio di chiusura: sotto i 20 pips (in piu' o in meno) "OPERAZIONE CHIUSA A BE", senza pips
+    for close_st, pips, be in (("CLOSED_MANUAL", 0.5, True), ("CLOSED_SL", -19.9, True), ("CLOSED_MANUAL", 20.0, False),
+                             ("CLOSED_EXTERNAL", -25.0, False), ("CLOSED_TP", 5.0, False)):
+        n = len(tg.sent)
+        await main.send_close_message(close_st, pips, 4100.0)
+        text = tg.sent[n].text
+        assert ("CHIUSA A BE" in text) == be and ("PIPS" not in text) == be, (close_st, pips, text)
+
     # EXCLUDED_SIGNALS: 5.6 blocca solo il 5.6 (gli altri 5.x si aprono), 7 blocca tutta la famiglia 7
     main.EXCLUDED_SIGNALS = {5.6, 7.0}
     assert main.excluded_reason(5.6) and main.excluded_reason(7) and main.excluded_reason(7.1)
