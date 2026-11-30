@@ -59,6 +59,7 @@ Font:
   - caroselli, HTML e altre immagini: usa il file pronto `yardfx_video/logo_yardfx_badge.png` (medaglione con sfondo trasparente), mai `logo_yardfx.png` su fondo chiaro.
 - Sempre, appena un contenuto è pubblicato o programmato: segnalo come FATTO nel calendario del mese (artifact «Calendario YardFX», `done:true` sul giorno, poi ripubblica). Il giorno appare barrato con l'etichetta «✓ FATTO».
 - Sempre, quando un contenuto è preparato il giorno prima: scrivilo e montalo come se fosse il giorno di uscita indicato nel prompt (date, «oggi», «domani», «ieri», news, orari e prezzi riferiti a quel giorno) e programmalo per quel giorno.
+- Sempre, nei recap e in ogni contenuto con i risultati: usa i numeri del report ufficiale «YardFX Elite» (settimanale o mensile: operazioni chiuse, vinte, perse, BE cioè chiuse in pari, win rate, pips totali). Gli screenshot MT5 servono solo se il report non c'è ancora, e le operazioni chiuse quasi a zero vanno contate come BE, non come vinte (richiesta di Salvatore del 30/11).
 - Sempre, nei contenuti di strategia:
   - spiega l'ACQUISTO e poi rispiega la VENDITA con le sue condizioni, il suo stop e il suo obiettivo (mai solo "per vendere, il contrario");
   - quando mostri la trappola, spiega anche come evitarla con una regola pratica. Dettagli in `yardfx_video/README.md`, sezione 3f.
