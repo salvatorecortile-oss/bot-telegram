@@ -1,13 +1,13 @@
 """Fuffa vs realtà #1: il 90% di operazioni vinte non esiste — voce Speechify «salvatore» (accelerata 8%), esce mer 2/12/2026 ore 10.
-Numeri veri di novembre (dal recap del 28/11, MT5): 45 operazioni, 32 vinte, 13 perse = 71%.
+Numeri veri di novembre (report mensile ufficiale YardFX Elite, 1-30 nov): 44 operazioni, 27 vinte, 13 perse, 4 a break-even, win rate 67,5%, +5.778 pips.
 Ricetta FUFFA VS REALTÀ: Poster -> Terminale -> Notte -> Quaderno -> Terminale -> Notte.
 S1 POSTER     T0   «vince il» / 90% (gigante, barrato in rosso sulla voce) · timbro TI STA MENTENDO · i miei NUMERI VERI
-S2 TERMINALE  T17  NOVEMBRE · 45 operazioni · griglia 10x10 che si riempie: 71 caselle verdi · 32 VINTE / 13 PERSE · STOP DENTRO · 90% -> 71%
-S3 NOTTE      T36  la PERCENTUALE da sola NON BASTA · bilancia: QUANTO GUADAGNI (piatto verde) / QUANTO PERDI (piatto rosso)
-S4 QUADERNO   T53  esempio didattico a mano: 10 caselle, 5 verdi +200 e 5 rosse −100 · TOTALE +500 cerchiato
-S5 TERMINALE  T74  LA REGOLA: barre STOP LOSS 1 / TAKE PROFIT 2 · IL DOPPIO · UNA VOLTA SU DUE · timbro MATEMATICA, NON UNA PROMESSA
-S6 NOTTE      T98  frase-firma: io ti mostro TUTTO, anche gli STOP · scrivimi CHECKLIST in privato (notifica)
-S7 NOTTE      T115 se ti è stata UTILE + 4 paletti (VERITÀ) · outro
+S2 TERMINALE  T17  NOVEMBRE · 44 operazioni · griglia di 44 caselle: 27 verdi VINTE, 13 rosse PERSE, 4 grigie IN PARI · STOP DENTRO · 67,5% · non il 90%
+S3 NOTTE      T40  la PERCENTUALE da sola NON BASTA · bilancia: QUANTO GUADAGNI (piatto verde) / QUANTO PERDI (piatto rosso)
+S4 QUADERNO   T57  esempio didattico a mano: 10 caselle, 5 verdi +200 e 5 rosse −100 · TOTALE +500 cerchiato
+S5 TERMINALE  T78  LA REGOLA: barre STOP LOSS 1 / TAKE PROFIT 2 · IL DOPPIO · UNA VOLTA SU DUE · timbro MATEMATICA, NON UNA PROMESSA
+S6 NOTTE      T102  frase-firma: io ti mostro TUTTO, anche gli STOP · scrivimi CHECKLIST in privato (notifica)
+S7 NOTTE      T119 se ti è stata UTILE + 4 paletti (VERITÀ) · outro
 Novità: mondo POSTER con il mito barrato, bilancia guadagno/perdita disegnata in luce."""
 import sys, os, math, json, random
 sys.path.insert(0, '/home/user/bot-telegram/contenuti/yardfx_video'); import yardfx as Y; import suoni as S
@@ -16,8 +16,8 @@ D = os.path.dirname(os.path.abspath(__file__))
 WORDS = json.load(open(os.path.join(D, 'words.json'))); G = Y.make_groups(WORDS)
 T = lambda i: WORDS[i][1]
 VEND = WORDS[-1][2]
-KEYS = {6, 11, 16, 17, 18, 21, 24, 28, 32, 35, 38, 42, 45, 50, 54, 55, 60, 65, 70, 73, 75, 77, 80, 83, 86, 92, 94, 97, 101, 104, 106, 108, 114, 119, 120, 124, 126, 128}
-CUTS = [0, T(17), T(36), T(53), T(74), T(98), T(115), VEND + 0.3]
+KEYS = {6, 11, 16, 17, 18, 21, 23, 27, 30, 33, 36, 39, 42, 46, 49, 54, 58, 59, 64, 69, 74, 77, 79, 81, 84, 87, 90, 96, 98, 101, 105, 108, 110, 112, 118, 123, 124, 128, 130, 132}
+CUTS = [0, T(17), T(40), T(57), T(78), T(102), T(119), VEND + 0.3]
 OUT_LEN = 4.2; DUR = CUTS[-1] + OUT_LEN
 TRANS = ['wipe', 'zoom', 'whip', 'blur', 'whip_v', 'zoom']
 TD = 0.4; TIKTOK = os.environ.get('TIKTOK') == '1'
@@ -41,85 +41,98 @@ def s1(t):
     return Y.color_flash(img, t, [T(11)], Y.RED, 0.16, 0.3), False
 ev(0, 'stamp', 0.7); ev(0.05, 'boom', 0.6); ev(T(7), 'swoosh_up', 0.4); ev(T(9), 'swipe', 0.7); ev(T(10), 'stamp'); ev(T(10) + 0.05, 'glitch', 0.5); ev(T(14), 'swipe', 0.5); ev(T(16), 'ding', 0.6)
 
-# ---------- S2 TERMINALE: novembre 45 operazioni, 71% ----------
+# ---------- S2 TERMINALE: novembre 44 operazioni, 67,5% ----------
+def grid44(b, t):
+    d = ImageDraw.Draw(b); cols, cs, g = 11, 76, 8; x0 = Y.W / 2 - (cols * cs + (cols - 1) * g) / 2; y0 = 520
+    d.rounded_rectangle((x0 - 30, y0 - 30, x0 + cols * (cs + g) - g + 30, y0 + 4 * (cs + g) - g + 30), radius=24, fill=Y.CARD, outline=Y.CARD_LINE, width=3)
+    for i in range(44):
+        r, c = divmod(i, cols); x = x0 + c * (cs + g); y = y0 + r * (cs + g); on = Y.ease((t - T(18) - i * 0.012) / 0.25)
+        col = (52, 54, 62)
+        if i < 27 and t > T(20) + i * 0.02: col = Y.GREEN
+        if 27 <= i < 40 and t > T(22) + (i - 27) * 0.04: col = Y.RED
+        if i >= 40 and t > T(30) + (i - 40) * 0.08: col = (150, 152, 160)
+        if on > 0:
+            s = cs * (0.6 + 0.4 * on); cx, cy = x + cs / 2, y + cs / 2
+            d.rounded_rectangle((cx - s / 2, cy - s / 2, cx + s / 2, cy + s / 2), radius=12, fill=col)
+    return b
 def s2(t):
     img = Y.term_bg(); img = Y.light_sweep(img, t, 3.2, 200, 35); img = Y.dust(img, t, 30, 7, Y.ICE, 30)
     img = SP(img, lambda b: Y.mixed_title(ImageDraw.Draw(b), [('NOVEMBRE', 'big', 120, Y.WHITE)], 300), t, T(17), enter='drop', idle='float', seed=8)
-    img = SP(img, lambda b: Y.mixed_title(ImageDraw.Draw(b), [('45', 'big', 110, Y.GOLD), ('operazioni', 'serif', 80, Y.MUTE)], 420), t, T(18), enter='pop', idle='float', seed=9)
-    def wf(b):
-        d = ImageDraw.Draw(b); Y.waffle(d, 71, (190, 480, 890, 1180), t, T(20), 2.4, Y.GREEN, (110, 40, 38), label=None); return b
-    if t > T(20): img = SP(img, wf, t, T(20), enter='rise', idle='float', seed=10, amp=0.3)
+    img = SP(img, lambda b: Y.mixed_title(ImageDraw.Draw(b), [('44', 'big', 110, Y.GOLD), ('operazioni', 'serif', 80, Y.MUTE)], 420), t, T(18), enter='pop', idle='float', seed=9)
+    img = SP(img, lambda b: grid44(b, t), t, T(18), enter='rise', idle='float', seed=10, amp=0.3)
     d = ImageDraw.Draw(img)
-    if t > T(21): d.text((300, 1250), '32 VINTE', font=Y.F(Y.BIG, 70), fill=Y.GREEN, anchor='mm')
-    if t > T(24): d.text((780, 1250), '13 PERSE', font=Y.F(Y.BIG, 70), fill=Y.RED, anchor='mm')
-    if t > T(28) and t < T(30): img = SP(img, lambda b: Y.key_box(ImageDraw.Draw(b), 'TUTTI GLI STOP DENTRO', (Y.W // 2, 1360), 56, Y.ease((t - T(28)) / 0.3)), t, T(28), enter='pop', idle='breathe', seed=11)
-    if t > T(30):
-        img = Y.pulse_rings(img, Y.W // 2, 830, t - T(32), Y.GREEN, 1.2, 2, 380)
-        img = SP(img, lambda b: Y.glow_text(b, '71%', (Y.W // 2, 830), 260, Y.WHITE, (30, 90, 50)), t, T(32), enter='stamp', idle='breathe', seed=12, dur=0.3)
-    if t > T(33): img = SP(img, lambda b: Y.mixed_title(ImageDraw.Draw(b), [('non il', 'serif', 70, Y.MUTE), ('90%', 'big', 90, Y.RED)], 1380), t, T(33), enter='pop', idle='wobble', seed=13, amp=0.4)
+    if t > T(20): d.text((200, 950), '27 VINTE', font=Y.F(Y.BIG, 64), fill=Y.GREEN, anchor='mm')
+    if t > T(22): d.text((540, 950), '13 PERSE', font=Y.F(Y.BIG, 64), fill=Y.RED, anchor='mm')
+    if t > T(30): d.text((880, 950), '4 IN PARI', font=Y.F(Y.BIG, 64), fill=(190, 192, 200), anchor='mm')
+    if t > T(27) and t < T(34): img = SP(img, lambda b: Y.key_box(ImageDraw.Draw(b), 'TUTTI GLI STOP DENTRO', (Y.W // 2, 1080), 56, Y.ease((t - T(27)) / 0.3)), t, T(27), enter='pop', idle='breathe', seed=11)
+    if t > T(34):
+        img = SP(img, lambda b: Y.mixed_title(ImageDraw.Draw(b), [('vincenti', 'serif', 80, Y.MUTE)], 1070), t, T(34), enter='rise', idle='float', seed=15)
+        if t > T(36): img = Y.pulse_rings(img, Y.W // 2, 1230, t - T(36), Y.GREEN, 1.2, 2, 330)
+        img = SP(img, lambda b: Y.glow_text(b, '67,5%', (Y.W // 2, 1230), 190, Y.WHITE, (30, 90, 50)), t, T(36), enter='stamp', idle='breathe', seed=12, dur=0.3)
+    if t > T(37): img = SP(img, lambda b: Y.mixed_title(ImageDraw.Draw(b), [('non il', 'serif', 70, Y.MUTE), ('90%', 'big', 90, Y.RED)], 1400), t, T(37), enter='pop', idle='wobble', seed=13, amp=0.4)
     d = ImageDraw.Draw(img)
-    if t > T(35): Y.stroke(d, [(560, 1360), (720, 1320)], Y.ease((t - T(35)) / 0.3), Y.RED, 9, seed=14)
-    img = Y.camera(img, t, CUTS[1], punches=[T(18), T(21), T(24), T(28), T(32), T(35)], shakes=[T(32)])
-    img = Y.color_flash(img, t, [T(21), T(32)], Y.GREEN, 0.13, 0.3)
-    return Y.color_flash(img, t, [T(24), T(35)], Y.RED, 0.12, 0.25), True
-ev(CUTS[1], 'swipe'); ev(T(17), 'pop'); ev(T(18), 'pop_hi'); [ev(T(20) + k * 0.1, 'tick', 0.3) for k in range(20)]; ev(T(21), 'ding', 0.6); ev(T(24), 'alert', 0.5)
-ev(T(28), 'pop'); ev(T(32), 'boom', 0.7); ev(T(32) + 0.05, 'trin', 0.5); ev(T(33), 'pop_hi'); ev(T(35), 'swipe', 0.6)
+    if t > T(39): Y.stroke(d, [(560, 1400), (720, 1360)], Y.ease((t - T(39)) / 0.3), Y.RED, 9, seed=14)
+    img = Y.camera(img, t, CUTS[1], punches=[T(18), T(21), T(23), T(27), T(30), T(36), T(39)], shakes=[T(36)])
+    img = Y.color_flash(img, t, [T(21), T(36)], Y.GREEN, 0.13, 0.3)
+    return Y.color_flash(img, t, [T(23), T(39)], Y.RED, 0.12, 0.25), True
+ev(CUTS[1], 'swipe'); ev(T(17), 'pop'); ev(T(18), 'pop_hi'); [ev(T(18) + k * 0.06, 'tick', 0.3) for k in range(12)]; ev(T(21), 'ding', 0.6); ev(T(23), 'alert', 0.5)
+ev(T(27), 'pop'); ev(T(30), 'click', 0.6); ev(T(34), 'swoosh_up', 0.4); ev(T(36), 'boom', 0.7); ev(T(36) + 0.05, 'trin', 0.5); ev(T(37), 'pop_hi'); ev(T(39), 'swipe', 0.6)
 
 # ---------- S3 NOTTE: la percentuale non basta (bilancia) ----------
 def s3(t):
     img = Y.night_bg(t); img = Y.light_beams(img, t); img = Y.dust(img, t, 45, 13, Y.GOLD, 40)
-    img = SP(img, lambda b: Y.mixed_title(ImageDraw.Draw(b), [('la', 'serif', 80, Y.MUTE), ('PERCENTUALE', 'big', 110, Y.WHITE)], 340), t, T(36), enter='drop', idle='float', seed=15)
-    img = SP(img, lambda b: Y.stamp(b, 'NON BASTA', (Y.W // 2, 480), 100, Y.RED, -4), t, T(41), enter='stamp', idle='wobble', seed=16, dur=0.3, amp=0.4)
+    img = SP(img, lambda b: Y.mixed_title(ImageDraw.Draw(b), [('la', 'serif', 80, Y.MUTE), ('PERCENTUALE', 'big', 110, Y.WHITE)], 340), t, T(40), enter='drop', idle='float', seed=15)
+    img = SP(img, lambda b: Y.stamp(b, 'NON BASTA', (Y.W // 2, 480), 100, Y.RED, -4), t, T(45), enter='stamp', idle='wobble', seed=16, dur=0.3, amp=0.4)
     d = ImageDraw.Draw(img)
-    if t > T(43):
-        a = Y.ease((t - T(43)) / 0.5); tilt = 60 * Y.ease((t - T(49)) / 0.8) * math.cos(t * 0) if t > T(49) else 25 * math.sin(t * 2)
+    if t > T(47):
+        a = Y.ease((t - T(47)) / 0.5); tilt = 60 * Y.ease((t - T(53)) / 0.8) * math.cos(t * 0) if t > T(53) else 25 * math.sin(t * 2)
         cx, cy = Y.W // 2, 760; d.line([(cx, cy), (cx, 1160)], fill=Y.GOLD, width=8); d.polygon([(cx - 70, 1180), (cx + 70, 1180), (cx, 1120)], fill=Y.GOLD)
         lx, ly = cx - 300 * a, cy + tilt * a; rx, ry = cx + 300 * a, cy - tilt * a
         img = Y.pulse_rings(img, cx, cy, t, Y.GOLD, 1.4, 2, 120, 3); d = ImageDraw.Draw(img)
         d.line([(lx, ly), (rx, ry)], fill=Y.GOLD, width=10); d.ellipse((cx - 18, cy - 18, cx + 18, cy + 18), fill=Y.WHITE)
-        for (px, py, col, t0) in [(lx, ly, Y.GREEN, T(45)), (rx, ry, Y.RED, T(50))]:
+        for (px, py, col, t0) in [(lx, ly, Y.GREEN, T(49)), (rx, ry, Y.RED, T(54))]:
             if t > t0:
                 d.line([(px - 90, py + 150), (px, py), (px + 90, py + 150)], fill=col, width=4)
                 d.chord((px - 130, py + 100, px + 130, py + 220), 0, 180, fill=col)
-    if t > T(45): img = SP(img, lambda b: Y.mixed_title(ImageDraw.Draw(b), [('quanto', 'serif', 64, Y.MUTE), ('GUADAGNI', 'big', 80, Y.GREEN)], 1290, cx=290), t, T(45), enter='left', idle='float', seed=17)
-    if t > T(50): img = SP(img, lambda b: Y.mixed_title(ImageDraw.Draw(b), [('quanto', 'serif', 64, Y.MUTE), ('PERDI', 'big', 80, Y.RED)], 1290, cx=800), t, T(50), enter='right', idle='float', seed=18)
-    img = Y.camera(img, t, CUTS[2], punches=[T(38), T(41), T(45), T(50)], shakes=[T(41)])
-    img = Y.color_flash(img, t, [T(45)], Y.GREEN, 0.12, 0.25)
-    return Y.color_flash(img, t, [T(41), T(50)], Y.RED, 0.12, 0.25), True
-ev(CUTS[2], 'whoosh', 0.7); ev(T(36), 'pop'); ev(T(41), 'stamp'); ev(T(43), 'swoosh_up', 0.6); ev(T(43) + 0.1, 'click', 0.5); ev(T(45), 'coin', 0.7); ev(T(47), 'pop', 0.5); ev(T(50), 'boom', 0.5); ev(T(52), 'pop', 0.5)
+    if t > T(49): img = SP(img, lambda b: Y.mixed_title(ImageDraw.Draw(b), [('quanto', 'serif', 64, Y.MUTE), ('GUADAGNI', 'big', 80, Y.GREEN)], 1290, cx=290), t, T(49), enter='left', idle='float', seed=17)
+    if t > T(54): img = SP(img, lambda b: Y.mixed_title(ImageDraw.Draw(b), [('quanto', 'serif', 64, Y.MUTE), ('PERDI', 'big', 80, Y.RED)], 1290, cx=800), t, T(54), enter='right', idle='float', seed=18)
+    img = Y.camera(img, t, CUTS[2], punches=[T(42), T(45), T(49), T(54)], shakes=[T(45)])
+    img = Y.color_flash(img, t, [T(49)], Y.GREEN, 0.12, 0.25)
+    return Y.color_flash(img, t, [T(45), T(54)], Y.RED, 0.12, 0.25), True
+ev(CUTS[2], 'whoosh', 0.7); ev(T(40), 'pop'); ev(T(45), 'stamp'); ev(T(47), 'swoosh_up', 0.6); ev(T(47) + 0.1, 'click', 0.5); ev(T(49), 'coin', 0.7); ev(T(51), 'pop', 0.5); ev(T(54), 'boom', 0.5); ev(T(56), 'pop', 0.5)
 
 # ---------- S4 QUADERNO: l'esempio didattico ----------
 def s4(t):
     img = Y.grid_paper()
-    img = SP(img, lambda b: Y.hand(ImageDraw.Draw(b), 'esempio didattico', (Y.W // 2, 300), 80, Y.GOLDK, Y.ease((t - T(53)) / 0.6)), t, T(53), enter='none', idle='float', seed=19)
-    img = SP(img, lambda b: Y.mixed_title(ImageDraw.Draw(b), [('10', 'big', 120, Y.INK), ('operazioni', 'serif', 80, Y.INK)], 470), t, T(55), enter='drop', idle='float', seed=20)
+    img = SP(img, lambda b: Y.hand(ImageDraw.Draw(b), 'esempio didattico', (Y.W // 2, 300), 80, Y.GOLDK, Y.ease((t - T(57)) / 0.6)), t, T(57), enter='none', idle='float', seed=19)
+    img = SP(img, lambda b: Y.mixed_title(ImageDraw.Draw(b), [('10', 'big', 120, Y.INK), ('operazioni', 'serif', 80, Y.INK)], 470), t, T(59), enter='drop', idle='float', seed=20)
     d = ImageDraw.Draw(img)
     for i in range(10):
-        if t < T(55) + i * 0.08: continue
+        if t < T(59) + i * 0.08: continue
         r, c = divmod(i, 5); x = 150 + c * 180; y = 560 + r * 230
         col = None
-        if i < 5 and t > T(58) + i * 0.1: col = Y.GREEN_K
-        if i >= 5 and t > T(67) + (i - 5) * 0.1: col = Y.RED
+        if i < 5 and t > T(62) + i * 0.1: col = Y.GREEN_K
+        if i >= 5 and t > T(71) + (i - 5) * 0.1: col = Y.RED
         Y.stroke(d, [(x, y), (x + 150, y), (x + 150, y + 150), (x, y + 150), (x, y)], 1, Y.INK, 5, seed=60 + i, amp=1.2)
         if col: d.rectangle((x + 12, y + 12, x + 138, y + 138), fill=col)
-        if i < 5 and t > T(64): d.text((x + 75, y + 75), '+200', font=Y.F(Y.BIG, 50), fill=Y.WHITE, anchor='mm')
-        if i >= 5 and t > T(69): d.text((x + 75, y + 75), '−100', font=Y.F(Y.BIG, 50), fill=Y.WHITE, anchor='mm')
-    if t > T(58): Y.hand(d, 'ne vinci solo 5', (Y.W // 2, 1000), 62, Y.GREEN_K, Y.ease((t - T(58)) / 0.6))
-    if t > T(71):
-        img = SP(img, lambda b: Y.mixed_title(ImageDraw.Draw(b), [('totale', 'serif', 90, Y.INK), ('+500', 'big', 170, Y.GREEN_K)], 1260), t, T(71), enter='stamp', idle='breathe', seed=21, dur=0.3)
-        d = ImageDraw.Draw(img); Y.circle(d, Y.W // 2 + 110, 1200, 190, 110, Y.ease((t - T(73)) / 0.5), Y.GREEN_K, 7, 22)
-    img = Y.camera(img, t, CUTS[3], punches=[T(55), T(60), T(65), T(70), T(73)], shakes=[T(73)], push=0.04)
-    return Y.color_flash(img, t, [T(73)], Y.GREEN, 0.14, 0.25), False
-ev(CUTS[3], 'whoosh', 0.7); ev(T(53), 'click', 0.6); ev(T(55), 'pop'); [ev(T(55) + i * 0.08, 'tick', 0.35) for i in range(10)]; [ev(T(58) + i * 0.1, 'pop_hi', 0.4) for i in range(5)]
-ev(T(64), 'coin', 0.6); [ev(T(67) + i * 0.1, 'pop', 0.4) for i in range(5)]; ev(T(69), 'alert', 0.4); ev(T(71), 'stamp', 0.7); ev(T(73), 'trin', 0.7)
+        if i < 5 and t > T(68): d.text((x + 75, y + 75), '+200', font=Y.F(Y.BIG, 50), fill=Y.WHITE, anchor='mm')
+        if i >= 5 and t > T(73): d.text((x + 75, y + 75), '−100', font=Y.F(Y.BIG, 50), fill=Y.WHITE, anchor='mm')
+    if t > T(62): Y.hand(d, 'ne vinci solo 5', (Y.W // 2, 1000), 62, Y.GREEN_K, Y.ease((t - T(62)) / 0.6))
+    if t > T(75):
+        img = SP(img, lambda b: Y.mixed_title(ImageDraw.Draw(b), [('totale', 'serif', 90, Y.INK), ('+500', 'big', 170, Y.GREEN_K)], 1260), t, T(75), enter='stamp', idle='breathe', seed=21, dur=0.3)
+        d = ImageDraw.Draw(img); Y.circle(d, Y.W // 2 + 110, 1200, 190, 110, Y.ease((t - T(77)) / 0.5), Y.GREEN_K, 7, 22)
+    img = Y.camera(img, t, CUTS[3], punches=[T(59), T(64), T(69), T(74), T(77)], shakes=[T(77)], push=0.04)
+    return Y.color_flash(img, t, [T(77)], Y.GREEN, 0.14, 0.25), False
+ev(CUTS[3], 'whoosh', 0.7); ev(T(57), 'click', 0.6); ev(T(59), 'pop'); [ev(T(59) + i * 0.08, 'tick', 0.35) for i in range(10)]; [ev(T(62) + i * 0.1, 'pop_hi', 0.4) for i in range(5)]
+ev(T(68), 'coin', 0.6); [ev(T(71) + i * 0.1, 'pop', 0.4) for i in range(5)]; ev(T(73), 'alert', 0.4); ev(T(75), 'stamp', 0.7); ev(T(77), 'trin', 0.7)
 
 # ---------- S5 TERMINALE: la regola ----------
 def s5(t):
     img = Y.term_bg(); img = Y.light_sweep(img, t + 0.7, 3.2, 200, 30); img = Y.dust(img, t, 25, 17, Y.ICE, 30)
-    img = SP(img, lambda b: Y.mixed_title(ImageDraw.Draw(b), [('la', 'serif', 90, Y.MUTE), ('REGOLA', 'big', 130, Y.GOLD)], 340), t, T(74), enter='drop', idle='float', seed=23)
+    img = SP(img, lambda b: Y.mixed_title(ImageDraw.Draw(b), [('la', 'serif', 90, Y.MUTE), ('REGOLA', 'big', 130, Y.GOLD)], 340), t, T(78), enter='drop', idle='float', seed=23)
     def bars(b):
         d = ImageDraw.Draw(b)
-        for i, (lab, v, col, t0, txt) in enumerate([('TAKE PROFIT', 2, Y.GREEN, T(76), '2'), ('STOP LOSS', 1, Y.RED, T(82), '1')]):
+        for i, (lab, v, col, t0, txt) in enumerate([('TAKE PROFIT', 2, Y.GREEN, T(80), '2'), ('STOP LOSS', 1, Y.RED, T(86), '1')]):
             a = Y.ease((t - t0) / 0.5)
             if a <= 0: continue
             y = 560 + i * 190; d.rounded_rectangle((70, y - 75, 1010, y + 75), radius=22, fill=Y.CARD, outline=Y.CARD_LINE, width=2)
@@ -127,40 +140,40 @@ def s5(t):
             d.rounded_rectangle((470, y - 36, 470 + 220 * v * a, y + 36), radius=14, fill=col)
             if a >= 1: d.text((470 + 220 * v + 30, y), txt, font=Y.F(Y.BIG, 84), fill=col, anchor='lm')
         return b
-    img = SP(img, bars, t, T(76), enter='none', idle='float', seed=24, amp=0.3)
-    img = SP(img, lambda b: Y.key_box(ImageDraw.Draw(b), 'ALMENO IL DOPPIO', (Y.W // 2, 920), 66, Y.ease((t - T(78)) / 0.35)), t, T(78), enter='pop', idle='breathe', seed=25)
-    img = SP(img, lambda b: Y.mixed_title(ImageDraw.Draw(b), [('guadagni anche vincendo', 'serif', 66, Y.MUTE)], 1080), t, T(86), enter='rise', idle='float', seed=26)
-    img = SP(img, lambda b: big(b, 'UNA VOLTA SU DUE', (Y.W // 2, 1180), 100, Y.WHITE), t, T(89), enter='pop', idle='breathe', seed=27)
-    img = SP(img, lambda b: Y.stamp(b, 'MATEMATICA, NON UNA PROMESSA', (Y.W // 2, 1360), 62, Y.GOLD, -4), t, T(94), enter='stamp', idle='wobble', seed=28, dur=0.3, amp=0.4)
-    img = Y.camera(img, t, CUTS[4], punches=[T(75), T(77), T(80), T(83), T(89), T(94)], shakes=[T(94)])
-    img = Y.color_flash(img, t, [T(77), T(92)], Y.GREEN, 0.12, 0.25)
-    return Y.color_flash(img, t, [T(94)], Y.GOLD, 0.15, 0.3), True
-ev(CUTS[4], 'swipe'); ev(T(74), 'pop'); ev(T(76), 'swoosh_up', 0.6); ev(T(77), 'coin', 0.6); ev(T(78), 'pop_hi'); ev(T(80), 'ding', 0.6); ev(T(82), 'swoosh_up', 0.5); ev(T(83), 'alert', 0.5)
-ev(T(86), 'whoosh', 0.5); ev(T(89), 'pop'); ev(T(92), 'ding', 0.6); ev(T(94), 'stamp'); ev(T(97), 'boom', 0.4)
+    img = SP(img, bars, t, T(80), enter='none', idle='float', seed=24, amp=0.3)
+    img = SP(img, lambda b: Y.key_box(ImageDraw.Draw(b), 'ALMENO IL DOPPIO', (Y.W // 2, 920), 66, Y.ease((t - T(82)) / 0.35)), t, T(82), enter='pop', idle='breathe', seed=25)
+    img = SP(img, lambda b: Y.mixed_title(ImageDraw.Draw(b), [('guadagni anche vincendo', 'serif', 66, Y.MUTE)], 1080), t, T(90), enter='rise', idle='float', seed=26)
+    img = SP(img, lambda b: big(b, 'UNA VOLTA SU DUE', (Y.W // 2, 1180), 100, Y.WHITE), t, T(93), enter='pop', idle='breathe', seed=27)
+    img = SP(img, lambda b: Y.stamp(b, 'MATEMATICA, NON UNA PROMESSA', (Y.W // 2, 1360), 62, Y.GOLD, -4), t, T(98), enter='stamp', idle='wobble', seed=28, dur=0.3, amp=0.4)
+    img = Y.camera(img, t, CUTS[4], punches=[T(79), T(81), T(84), T(87), T(93), T(98)], shakes=[T(98)])
+    img = Y.color_flash(img, t, [T(81), T(96)], Y.GREEN, 0.12, 0.25)
+    return Y.color_flash(img, t, [T(98)], Y.GOLD, 0.15, 0.3), True
+ev(CUTS[4], 'swipe'); ev(T(78), 'pop'); ev(T(80), 'swoosh_up', 0.6); ev(T(81), 'coin', 0.6); ev(T(82), 'pop_hi'); ev(T(84), 'ding', 0.6); ev(T(86), 'swoosh_up', 0.5); ev(T(87), 'alert', 0.5)
+ev(T(90), 'whoosh', 0.5); ev(T(93), 'pop'); ev(T(96), 'ding', 0.6); ev(T(98), 'stamp'); ev(T(101), 'boom', 0.4)
 
 # ---------- S6 NOTTE: frase-firma e CHECKLIST ----------
 def s6(t):
     img = Y.night_bg(t); img = Y.light_beams(img, t); img = Y.dust(img, t, 50, 19, Y.GOLD, 50)
     img = Y.spotlight(img, Y.W // 2, 60, 1100, 560, 50)
-    img = Y.blur_in(img, lambda b: Y.mixed_title(ImageDraw.Draw(b), [('io ti mostro', 'serif', 96, Y.WHITE)], 360), t, T(98), 0.35, 'float', 29)
-    img = SP(img, lambda b: Y.glow_text(b, 'TUTTO', (Y.W // 2, 520), 200, Y.GOLD, (130, 90, 20)), t, T(101), enter='stamp', idle='breathe', seed=30, dur=0.3)
-    img = SP(img, lambda b: Y.mixed_title(ImageDraw.Draw(b), [('anche gli', 'serif', 80, Y.MUTE), ('STOP', 'big', 120, Y.RED)], 740), t, T(102), enter='rise', idle='float', seed=31)
-    img = SP(img, lambda b: Y.mixed_title(ImageDraw.Draw(b), [('scrivimi', 'serif', 80, Y.WHITE), ('CHECKLIST', 'big', 110, Y.GOLD)], 960), t, T(105), enter='left', idle='float', seed=32)
-    img = Y.notification(img, 'Messaggi', '@yard.fx', 'CHECKLIST', 1060, (t - T(107)) / 0.4, Y.GOLD)
-    img = SP(img, lambda b: Y.mixed_title(ImageDraw.Draw(b), [('le mie', 'serif', 70, Y.MUTE), ('REGOLE', 'big', 100, Y.WHITE)], 1380), t, T(112), enter='pop', idle='float', seed=33)
-    img = Y.camera(img, t, CUTS[5], punches=[T(101), T(104), T(106), T(114)], shakes=[T(101)])
-    img = Y.color_flash(img, t, [T(101), T(106)], Y.GOLD, 0.15, 0.3)
-    return Y.color_flash(img, t, [T(104)], Y.RED, 0.12, 0.25), True
-ev(CUTS[5], 'swoosh_up', 0.6); ev(T(98), 'whoosh', 0.4); ev(T(101), 'boom', 0.7); ev(T(101), 'ding', 0.5); ev(T(102), 'swoosh_up', 0.4); ev(T(104), 'stamp', 0.6); ev(T(105), 'swipe', 0.5); ev(T(107), 'bubble'); ev(T(112), 'pop'); ev(T(114), 'pop_hi', 0.5)
+    img = Y.blur_in(img, lambda b: Y.mixed_title(ImageDraw.Draw(b), [('io ti mostro', 'serif', 96, Y.WHITE)], 360), t, T(102), 0.35, 'float', 29)
+    img = SP(img, lambda b: Y.glow_text(b, 'TUTTO', (Y.W // 2, 520), 200, Y.GOLD, (130, 90, 20)), t, T(105), enter='stamp', idle='breathe', seed=30, dur=0.3)
+    img = SP(img, lambda b: Y.mixed_title(ImageDraw.Draw(b), [('anche gli', 'serif', 80, Y.MUTE), ('STOP', 'big', 120, Y.RED)], 740), t, T(106), enter='rise', idle='float', seed=31)
+    img = SP(img, lambda b: Y.mixed_title(ImageDraw.Draw(b), [('scrivimi', 'serif', 80, Y.WHITE), ('CHECKLIST', 'big', 110, Y.GOLD)], 960), t, T(109), enter='left', idle='float', seed=32)
+    img = Y.notification(img, 'Messaggi', '@yard.fx', 'CHECKLIST', 1060, (t - T(111)) / 0.4, Y.GOLD)
+    img = SP(img, lambda b: Y.mixed_title(ImageDraw.Draw(b), [('le mie', 'serif', 70, Y.MUTE), ('REGOLE', 'big', 100, Y.WHITE)], 1380), t, T(116), enter='pop', idle='float', seed=33)
+    img = Y.camera(img, t, CUTS[5], punches=[T(105), T(108), T(110), T(118)], shakes=[T(105)])
+    img = Y.color_flash(img, t, [T(105), T(110)], Y.GOLD, 0.15, 0.3)
+    return Y.color_flash(img, t, [T(108)], Y.RED, 0.12, 0.25), True
+ev(CUTS[5], 'swoosh_up', 0.6); ev(T(102), 'whoosh', 0.4); ev(T(105), 'boom', 0.7); ev(T(105), 'ding', 0.5); ev(T(106), 'swoosh_up', 0.4); ev(T(108), 'stamp', 0.6); ev(T(109), 'swipe', 0.5); ev(T(111), 'bubble'); ev(T(116), 'pop'); ev(T(118), 'pop_hi', 0.5)
 
 # ---------- S7 CTA ----------
-CTA_T = [T(120), T(123), T(125), T(128)]
+CTA_T = [T(124), T(127), T(129), T(132)]
 def s7(t):
     img = Y.night_bg(t); img = Y.dust(img, t, 50, 17, Y.GOLD, 55)
     img = SP(img, lambda b: Y.mixed_title(ImageDraw.Draw(b), [('se ti è stata', 'serif', 90, Y.WHITE), ('UTILE', 'big', 110, Y.GOLD)], 420), t, CUTS[6], enter='drop', idle='float', seed=34)
     img = Y.cta_four(img, t, CTA_T, 'VERITÀ', y0=640)
     return Y.camera(img, t, CUTS[6], punches=CTA_T, push=0.03), True
-ev(CUTS[6], 'swoosh_up'); ev(T(119), 'pop'); ev(CTA_T[0], 'pop'); ev(CTA_T[1], 'pop_hi'); ev(CTA_T[1] + 0.05, 'bubble', 0.6); ev(CTA_T[2], 'bubble'); ev(T(126), 'pop', 0.5); ev(CTA_T[3], 'swoosh_up'); ev(CTA_T[3] + 0.1, 'coin')
+ev(CUTS[6], 'swoosh_up'); ev(T(123), 'pop'); ev(CTA_T[0], 'pop'); ev(CTA_T[1], 'pop_hi'); ev(CTA_T[1] + 0.05, 'bubble', 0.6); ev(CTA_T[2], 'bubble'); ev(T(130), 'pop', 0.5); ev(CTA_T[3], 'swoosh_up'); ev(CTA_T[3] + 0.1, 'coin')
 
 def outro(t):
     s = t - CUTS[7]; img = Y.night_bg(t); img = Y.light_beams(img, t); img = Y.dust(img, t, 50, 19, Y.GOLD, 60)
