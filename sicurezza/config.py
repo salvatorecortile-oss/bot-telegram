@@ -71,6 +71,9 @@ BENVENUTO_PAUSA_SECONDI = float(os.getenv("BENVENUTO_PAUSA_SECONDI", "30"))
 # Tempo per rispondere al captcha e tentativi a disposizione.
 CAPTCHA_TIMEOUT_SECONDS = float(os.getenv("CAPTCHA_TIMEOUT_SECONDS", "60"))
 CAPTCHA_TENTATIVI = int(os.getenv("CAPTCHA_TENTATIVI", "2"))
+# Dopo il captcha superato, il messaggio del captcha ("✅ Fatto!") viene
+# cancellato dalla chat col bot dopo questi secondi (0 = non cancellare).
+CANCELLA_CAPTCHA_SECONDI = float(os.getenv("CANCELLA_CAPTCHA_SECONDI", "10"))
 
 # =========================
 # ANALISI

@@ -108,4 +108,17 @@ guardiano.utente = u = FintoUtente(conosciuti={46}, errore_invio=RuntimeError("p
 esegui(guardiano.benvenuto_dal_mio_account(sfida(), 46, "Ciao!"))
 assert len(avvisi) == 1 and "privacy" in avvisi[0] and u.richieste == []
 
+# 6) Cancellazione del messaggio del captcha dopo il "Fatto"
+cancellati = []
+
+
+class FintoBot:
+    async def delete_messages(self, chat, ids, revoke=False):
+        cancellati.append((chat, ids, revoke))
+
+
+guardiano.bot = FintoBot()
+esegui(guardiano.cancella_captcha(42, 555))
+assert cancellati == [(42, [555], True)], cancellati
+
 print("test_guardiano: OK")

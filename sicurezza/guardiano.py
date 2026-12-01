@@ -31,6 +31,7 @@ import captcha
 from config import (
     ADMIN_USER_ID, API_HASH, API_ID, BASE_DIR, BENVENUTO_ATTESA_SECONDI,
     BENVENUTO_DAL_MIO_ACCOUNT, BENVENUTO_PAUSA_SECONDI, BOT_SESSION_NAME, BOT_TOKEN,
+    CANCELLA_CAPTCHA_SECONDI,
     GUARDIANO_SESSION_NAME,
     CAPTCHA_TENTATIVI, CAPTCHA_TIMEOUT_SECONDS, CHATS, ID_ACCOUNT_RECENTE,
     LOG_FILE, NOMI_PROTETTI,
@@ -191,9 +192,9 @@ async def risposta(event):
         if testo and utente:
             # Benvenuto dal TUO account: parte DOPO l'entrata (deve essere iscritto
             # per poterlo trovare), in sottofondo per non bloccare il bot.
-            task = asyncio.create_task(benvenuto_dal_mio_account(sfida, user_id, testo))
-            _task_personali.add(task)
-            task.add_done_callback(_task_personali.discard)
+            in_sottofondo(benvenuto_dal_mio_account(sfida, user_id, testo))
+        if CANCELLA_CAPTCHA_SECONDI > 0 and sfida.dati.get("msg_id"):
+            in_sottofondo(cancella_captcha(user_id, sfida.dati["msg_id"]))
         logger.info("APPROVATO: %s (ID %s) in %s", sfida.dati["nome"], user_id, sfida.dati["titolo"])
         await avvisa_admin(riassunto(sfida, user_id, "✅ <b>Entrato</b> (captcha superato)"))
     else:  # fallito o scaduto
@@ -202,6 +203,23 @@ async def risposta(event):
                          "❌ Captcha failed. You can try again with the invite link.")
         logger.info("RIFIUTATO (%s): %s (ID %s) in %s", esito, sfida.dati["nome"], user_id, sfida.dati["titolo"])
         await avvisa_admin(riassunto(sfida, user_id, f"⛔ <b>Rifiutato</b> (captcha {esito})"))
+
+
+def in_sottofondo(coro):
+    """Fa partire un lavoro senza bloccare il bot (e lo tiene vivo finche' non finisce)."""
+    task = asyncio.create_task(coro)
+    _task_personali.add(task)
+    task.add_done_callback(_task_personali.discard)
+    return task
+
+
+async def cancella_captcha(user_id, msg_id):
+    """Cancella il messaggio del captcha dalla chat col bot (per entrambi)."""
+    await asyncio.sleep(CANCELLA_CAPTCHA_SECONDI)
+    try:
+        await bot.delete_messages(user_id, [msg_id], revoke=True)
+    except Exception as exc:
+        logger.warning("Non riesco a cancellare il captcha di %s: %s", user_id, exc)
 
 
 async def trova_utente_dal_mio_account(user_id, username, chat_id):

@@ -102,6 +102,8 @@ Deve restare aperto (come gli altri bot). Su VPS/PC che resta acceso puoi usare 
 - **Sbagliato** → può riprovare (`CAPTCHA_TENTATIVI`, default 2). Finiti i tentativi la richiesta viene **rifiutata**.
 - **Nessuna risposta** entro `CAPTCHA_TIMEOUT_SECONDS` (default 60 secondi) → **rifiutata**.
 - Chi viene rifiutato può riprovare cliccando di nuovo il link.
+- Dopo il captcha superato, il messaggio del captcha ("✅ Fatto!") viene **cancellato** dalla chat col bot dopo `CANCELLA_CAPTCHA_SECONDI` (default 10, `0` = non cancellare).
+  La chat col bot resta vuota: il bot non può toglierla dall'elenco chat della persona (lo può fare solo lei).
 - Se hai creato il file `benvenuto.txt`, dopo il captcha superato il bot manda in privato **il tuo messaggio di benvenuto** (vedi sotto).
 - Se il guardiano è spento, le richieste restano in attesa: le approvi tu a mano dal canale (*Richieste di accesso*).
 - Se il bot non riesce a scrivere alla persona, la richiesta resta in attesa e ti avvisa: decidi tu.
