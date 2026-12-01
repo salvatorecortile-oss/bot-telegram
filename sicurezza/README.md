@@ -123,6 +123,22 @@ Scrivi il testo come un messaggio normale: a capo, emoji e link funzionano.
 - Il messaggio parte **prima** dell'approvazione: finché la richiesta è aperta Telegram permette al bot di scrivere.
   Non alzare `CAPTCHA_TIMEOUT_SECONDS` sopra 240 (4 minuti): Telegram dà al bot circa 5 minuti per scrivere a chi ha fatto richiesta.
 
+### Benvenuto dal TUO account (la chat resta aperta a te)
+
+Con `BENVENUTO_DAL_MIO_ACCOUNT=true` nel `.env` il messaggio di `benvenuto.txt` **non lo manda il bot ma il tuo account Telegram personale**:
+- il bot fa solo il captcha e scrive "✅ Fatto!";
+- circa 10 secondi dopo l'entrata, dal tuo account parte il benvenuto;
+- la chat con quella persona ti resta **segnata "da leggere"**: quando apri Telegram la vedi e continui tu la conversazione.
+
+La persona avrà quindi **2 chat**: una col bot (solo il captcha) e una con te (il benvenuto). Se risponde, ti scrive nella chat con te.
+
+Al primo avvio con questa opzione il guardiano chiede **numero di telefono e codice** del tuo Telegram (una volta sola, poi resta salvato in `sicurezza_guardiano_session.session`).
+
+Attenzione:
+- Tra un messaggio e l'altro il tuo account aspetta almeno `BENVENUTO_PAUSA_SECONDI` (default 30): se entrano in tanti insieme, i messaggi partono uno alla volta. Serve a non far scattare l'antispam di Telegram sul tuo account.
+- Se Telegram limita il tuo account, o la persona accetta messaggi solo dai contatti, il messaggio non parte: il bot ti avvisa con il link al profilo per scrivergli a mano.
+- Nel testo di `benvenuto.txt` non scrivere "scrivimi a @tuousername": è già la chat con te. Meglio "rispondi a questo messaggio".
+
 > Il bot può scrivere in privato **solo** a chi chiede di entrare (o a chi gli scrive /start).
 > Non può mandare messaggi agli iscritti già presenti: è una regola di Telegram contro lo spam.
 
@@ -135,4 +151,5 @@ python tests/test_analisi.py
 python tests/test_captcha.py
 python tests/test_report.py
 python tests/test_benvenuto.py
+python tests/test_guardiano.py
 ```

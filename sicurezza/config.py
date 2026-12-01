@@ -57,6 +57,17 @@ BOT_SESSION_NAME = os.getenv("BOT_SESSION_NAME", "sicurezza_bot")
 # (prima scrivi /start al bot, altrimenti non puo' scriverti). 0 = nessun avviso.
 ADMIN_USER_ID = int(os.getenv("ADMIN_USER_ID", "0") or 0)
 
+# true = dopo il captcha il messaggio di benvenuto lo manda il TUO account
+# personale (non il bot): la chat con la persona ti resta aperta e segnata
+# "da leggere", cosi' continui tu la conversazione.
+# Al primo avvio il guardiano chiede numero e codice del tuo Telegram.
+BENVENUTO_DAL_MIO_ACCOUNT = os.getenv("BENVENUTO_DAL_MIO_ACCOUNT", "false").strip().lower() in {"1", "true", "yes", "on"}
+GUARDIANO_SESSION_NAME = os.getenv("GUARDIANO_SESSION_NAME", "sicurezza_guardiano_session")
+# Secondi di attesa dopo l'entrata prima di scrivere (sembra piu' naturale) e
+# pausa minima tra un messaggio e l'altro (protegge il tuo account dall'antispam).
+BENVENUTO_ATTESA_SECONDI = float(os.getenv("BENVENUTO_ATTESA_SECONDI", "10"))
+BENVENUTO_PAUSA_SECONDI = float(os.getenv("BENVENUTO_PAUSA_SECONDI", "30"))
+
 # Tempo per rispondere al captcha e tentativi a disposizione.
 CAPTCHA_TIMEOUT_SECONDS = float(os.getenv("CAPTCHA_TIMEOUT_SECONDS", "60"))
 CAPTCHA_TENTATIVI = int(os.getenv("CAPTCHA_TENTATIVI", "2"))
