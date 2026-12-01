@@ -26,17 +26,6 @@ def fetch_all(feeds=FEEDS):
     return items
 
 
-def recap_days_back(weekday, recap_days):
-    """
-    Quanti giorni copre il riepilogo di oggi: 1 di solito, 3 il lunedì
-    (sabato e domenica non c'è riepilogo, quindi si riparte da venerdì).
-    """
-    days = 1
-    while days < 7 and (weekday - days) % 7 not in recap_days:
-        days += 1
-    return days
-
-
 class NewsEngine:
     def __init__(self, storage):
         self.storage = storage
@@ -80,13 +69,11 @@ class NewsEngine:
         best = rows[0]
         sources = {r["source"].lower() for r in rows}
         score = best["base_score"] + classifier.confirm_bonus(len(sources))
-        # Notizie che non riguardano i mercati (oro, USA, Medio Oriente...): fuori.
-        if not classifier.is_market_relevant(best["title"]):
+        # Solo notizie su oro, petrolio, dollaro, Fed/dati USA, Trump (economia)
+        # e Borse. Tutto il resto, geopolitica compresa, viene scartato.
+        category = classifier.topic(best["title"])
+        if category is None:
             score = min(score, classifier.NOT_RELEVANT_CAP)
-        category = best["category"]
-        # Una notizia arrivata dalle ricerche sull'oro ma che non parla di oro va in Macro.
-        if category == "oro" and not classifier.is_about_gold(best["title"]):
-            category = "macro"
         return {
             "story_id": story_id,
             "title": best["title"],
@@ -94,7 +81,7 @@ class NewsEngine:
             "link": best["link"],
             "source": best["source"],
             "category": category,
-            "level": classifier.classify(best["title"]),
+            "level": classifier.effective_level(best["title"]),
             "num_sources": len(sources),
             "score": score,
             "published": min(r["published"] for r in rows),
@@ -124,32 +111,3 @@ class NewsEngine:
             out.append(info)
         out.sort(key=lambda i: i["score"], reverse=True)
         return out
-
-    def recap(self, now=None, window_hours=None):
-        """
-        Notizie per il riepilogo del mattino (di base ultime 24 ore; il lunedì
-        tutto il weekend). Massimo RECAP_MAX_ITEMS, ma anche meno: le notizie
-        già uscite come ULTIM'ORA, o che parlano dello stesso fatto, vengono tolte
-        e non sostituite.
-        """
-        now = now or time.time()
-        since = now - (window_hours or config.RECAP_WINDOW_HOURS) * 3600
-        already_sent = [classifier.keywords(t) for t in self.storage.sent_titles_since(since)]
-        infos = []
-        for story in self.storage.stories_since(since):
-            # Le notizie già uscite come ULTIM'ORA non si ripetono nel riepilogo.
-            # (sent_at = 0 vuol dire solo "non inviata come ULTIM'ORA".)
-            if story["sent_at"] is not None and story["sent_at"] >= 1:
-                continue
-            info = self.story_info(story["id"])
-            if not info or info["score"] < config.RECAP_THRESHOLD:
-                continue
-            info["words"] = set()
-            for row in self.storage.story_items(story["id"]):
-                info["words"] |= classifier.keywords(row["title"])
-            infos.append(info)
-        infos.sort(key=lambda i: i["score"], reverse=True)
-        top = infos[: config.RECAP_MAX_ITEMS]
-        # Tra le prime 5, togli i doppioni di una ULTIM'ORA (anche scritti diversamente).
-        return [i for i in top
-                if not any(classifier.similar_story(i["words"], sent) for sent in already_sent)]

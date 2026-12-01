@@ -41,10 +41,6 @@ FEEDS = [
     # ---------- MACRO / BANCHE CENTRALI ----------
     {"name": "Federal Reserve", "tier": 1, "category": "macro",
      "url": "https://www.federalreserve.gov/feeds/press_all.xml"},
-    {"name": "Central Bank Rates", "tier": 2, "category": "macro",
-     "url": google_news('("central bank" OR "interest rate" OR "rate decision" OR "monetary policy") when:1d')},
-    {"name": "ECB Watch", "tier": 2, "category": "macro",
-     "url": google_news('("European Central Bank" OR ECB OR Lagarde) monetary policy when:1d')},
     {"name": "Economic Data", "tier": 2, "category": "macro",
      "url": google_news('(CPI OR inflation OR GDP OR "jobs report" OR "nonfarm payrolls" OR PMI) when:1d')},
     {"name": "Trade & Tariffs", "tier": 2, "category": "macro",
@@ -67,29 +63,17 @@ FEEDS = [
      "url": google_news("site:reuters.com world when:1d")},
     {"name": "AP News", "tier": 1, "category": "geopolitica",
      "url": google_news("site:apnews.com when:1d")},
-    {"name": "BBC Middle East", "tier": 2, "category": "geopolitica",
-     "url": "https://feeds.bbci.co.uk/news/world/middle_east/rss.xml"},
-    {"name": "Al Jazeera", "tier": 2, "category": "geopolitica",
-     "url": "https://www.aljazeera.com/xml/rss/all.xml"},
-    {"name": "Guardian World", "tier": 2, "category": "geopolitica",
-     "url": "https://www.theguardian.com/world/rss"},
-    {"name": "CrisisWatch", "tier": 3, "category": "geopolitica",
-     "url": "https://www.crisisgroup.org/rss"},
-    {"name": "IAEA", "tier": 1, "category": "geopolitica",
-     "url": "https://www.iaea.org/feeds/topnews"},
+
+    # ---------- TRUMP (economia e mercati) ----------
+    {"name": "Trump Economy", "tier": 2, "category": "trump",
+     "url": google_news('Trump (tariffs OR Fed OR Powell OR economy OR trade OR oil OR dollar OR stocks) when:1d')},
+    {"name": "Wall Street", "tier": 2, "category": "mercati",
+     "url": google_news('("Wall Street" OR "S&P 500" OR Nasdaq OR "Dow Jones") (plunge OR tumble OR record OR surge OR selloff) when:1d')},
 
     # ---------- MONDO ----------
     {"name": "BBC World", "tier": 2, "category": "mondo",
      "url": "https://feeds.bbci.co.uk/news/world/rss.xml"},
-    {"name": "CNN World", "tier": 2, "category": "mondo",
-     "url": google_news("site:cnn.com world news when:1d")},
-    {"name": "WHO", "tier": 1, "category": "mondo",
-     "url": "https://www.who.int/rss-feeds/news-english.xml"},
 ]
 
-CATEGORY_LABELS = {
-    "oro": "🥇 Oro",
-    "macro": "🏦 Macro",
-    "geopolitica": "🌍 Geopolitica",
-    "mondo": "📰 Mondo",
-}
+# Etichette dei messaggi: l'argomento lo decide classifier.topic().
+from classifier import TOPIC_LABELS as CATEGORY_LABELS  # noqa: E402

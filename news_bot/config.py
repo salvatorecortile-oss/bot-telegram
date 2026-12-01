@@ -41,9 +41,8 @@ NEWS_CHANNEL = int(os.getenv("NEWS_CHANNEL", "0"))
 TIMEZONE = os.getenv("TIMEZONE", "Europe/Rome")
 MORNING_HOUR = int(os.getenv("MORNING_HOUR", "6"))
 MORNING_MINUTE = int(os.getenv("MORNING_MINUTE", "0"))
-# Giorni in cui esce il buongiorno con il riepilogo: 0 = lunedì ... 6 = domenica.
-# Di base lunedì-venerdì. Il primo giorno dopo una pausa (es. lunedì) il riepilogo
-# copre tutto il periodo saltato (venerdì mattina -> lunedì mattina).
+# Giorni in cui esce il buongiorno: 0 = lunedì ... 6 = domenica (di base lunedì-venerdì).
+# Vuoto (RECAP_DAYS=) = nessun buongiorno.
 RECAP_DAYS = {int(d) for d in os.getenv("RECAP_DAYS", "0,1,2,3,4").split(",") if d.strip()}
 
 # Calendario economico della settimana (solo USD).
@@ -61,13 +60,10 @@ QUIET_HOURS = os.getenv("QUIET_HOURS", "").strip()
 # =========================
 # FILTRO IMPORTANZA
 # =========================
-INSTANT_THRESHOLD = int(os.getenv("INSTANT_THRESHOLD", "95"))
-RECAP_THRESHOLD = int(os.getenv("RECAP_THRESHOLD", "60"))
+INSTANT_THRESHOLD = int(os.getenv("INSTANT_THRESHOLD", "90"))
 # Quante notizie "ULTIM'ORA" al massimo al giorno (dalla mezzanotte). 0 = nessun limite.
 # Se in un controllo ci sono più notizie importanti insieme, parte solo la più importante.
-MAX_ALERTS_PER_DAY = int(os.getenv("MAX_ALERTS_PER_DAY", "5"))
-# Quante notizie al massimo nel riepilogo delle 6:00.
-RECAP_MAX_ITEMS = int(os.getenv("RECAP_MAX_ITEMS", "5"))
+MAX_ALERTS_PER_DAY = int(os.getenv("MAX_ALERTS_PER_DAY", "0"))
 
 # Notizie più vecchie di così non vengono mai inviate come "istantanee".
 MAX_INSTANT_AGE_HOURS = 3

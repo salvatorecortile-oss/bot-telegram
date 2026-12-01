@@ -132,18 +132,7 @@ MAJOR_MARKETS = re.compile(
 )
 MINOR_MARKET_PENALTY = 20
 
-# Argomenti che muovono oro, dollaro e indici. Una notizia che non ne cita
-# nessuno (es. "golpe in Brasile", "tempesta tropicale") non viene pubblicata.
-MARKET_RELEVANT = re.compile(
-    r"\b(us|u\.s\.|usa|united states|america|american|washington|white house|trump|"
-    r"fed|federal reserve|fomc|powell|treasury|treasuries|dollar|wall street|"
-    r"s&p|nasdaq|dow|stocks?|markets?|gold|xau|bullion|silver|oil|crude|brent|wti|"
-    r"opec|lng|gas prices|tankers?|hormuz|red sea|suez|iran|iranian|tehran|israel|"
-    r"israeli|gaza|hezbollah|houthis?|saudi|riyadh|yemen|lebanon|syria|iraq|"
-    r"middle east|russia|russian|moscow|putin|ukraine|ukrainian|kyiv|nato|china|"
-    r"chinese|beijing|xi|taiwan|north korea|japan|boj|yen|ecb|lagarde|euro ?zone|"
-    r"tariffs?|sanctions|nuclear|pentagon)\b"
-)
+# Le notizie fuori dagli argomenti (vedi topic()) non superano questo punteggio.
 NOT_RELEVANT_CAP = 40
 
 # Titoli che iniziano così sono approfondimenti, video o opinioni.
@@ -156,7 +145,6 @@ GOLD_WORDS = re.compile(r"\b(gold|xau|xauusd|bullion|precious metals?)\b")
 
 LEVEL_POINTS = {"critical": 100, "high": 60, "medium": 35, "low": 15, "info": 0}
 TIER_POINTS = {1: 20, 2: 5, 3: 0, 4: -10}
-GOLD_BONUS = 10
 CONFIRM_POINTS = 10      # per ogni fonte in più che riporta la stessa notizia
 CONFIRM_MAX = 30
 
@@ -234,10 +222,6 @@ def publisher_tier(publisher, default=4):
     return PUBLISHER_TIERS.get(name, default)
 
 
-def is_market_relevant(title):
-    return bool(MARKET_RELEVANT.search(title.lower()))
-
-
 def is_about_gold(title):
     return bool(GOLD_WORDS.search(title.lower()))
 
@@ -245,9 +229,11 @@ def is_about_gold(title):
 def base_score(title, tier):
     """Punteggio di una singola notizia (senza contare le conferme)."""
     lower = title.lower()
-    score = LEVEL_POINTS[classify(title)] + TIER_POINTS.get(tier, -10)
-    if is_about_gold(title):
-        score += GOLD_BONUS
+    level = effective_level(title)
+    score = LEVEL_POINTS[level] + TIER_POINTS.get(tier, -10)
+    tp = topic(title)
+    if tp:
+        score += TOPIC_BONUS[tp]
     if PREVIEW.search(lower):
         score -= PREVIEW_PENALTY
     if ECONOMIC.search(lower) and not MAJOR_MARKETS.search(lower):
@@ -294,3 +280,142 @@ def similar_story(words_a, words_b):
         return False
     common = len(words_a & words_b)
     return common >= 3 and common / min(len(words_a), len(words_b)) >= 0.5
+
+
+# =====================================================================
+#  ARGOMENTI DELLE ULTIM'ORA (dicembre 2026)
+#  Il bot pubblica SOLO notizie su questi argomenti. Tutto il resto
+#  (geopolitica generale, politica estera, cronaca...) viene scartato.
+#  La geopolitica passa solo se parla di petrolio od oro.
+# =====================================================================
+
+_GOLD = re.compile(r"(?<![\w-])(gold|xau|xauusd|bullion|precious metals?)(?![\w-])")
+_GOLD_FALSE = re.compile(r"gold (coast|medal|card|cup|standard bearer)|olympic|golden")
+_DOLLAR = re.compile(
+    r"(?<![\w-])(dollar index|dxy|greenback|u\.?s\.? dollar|dollar|treasury yields?|"
+    r"treasuries|10-year yield|bond yields?)(?![\w-])"
+)
+_DOLLAR_FALSE = re.compile(r"dollar (tree|general|store|shave)|(million|billion|trillion)[- ]dollar")
+_OIL = re.compile(
+    r"(?<![\w-])(oil|crude|brent|wti|opec\+?|tankers?|hormuz|refiner(y|ies)|"
+    r"oil fields?|pipeline|petroleum)(?![\w-])"
+)
+_OIL_FALSE = re.compile(r"olive oil|palm oil|cooking oil|oil painting|essential oil")
+_TRUMP = re.compile(r"(?<![\w-])trump")
+_TRUMP_ECONOMY = re.compile(
+    r"(?<![\w-])(tariffs?|trade|fed|federal reserve|powell|rates?|economy|economic|"
+    r"tax(es)?|stocks?|markets?|wall street|dollar|oil|gold|sanctions?|deal|"
+    r"inflation|recession|debt|budget|treasury|china|crypto|bitcoin|opec|"
+    r"imports?|exports?|jobs|manufacturing)(?![\w-])"
+)
+_FED_DATA = re.compile(
+    r"(?<![\w-])(fed|federal reserve|fomc|powell|us cpi|u\.s\. cpi|cpi|consumer prices?|"
+    r"nonfarm payrolls|payrolls|jobs report|unemployment rate|pce|us gdp|u\.s\. gdp|"
+    r"gdp|retail sales|jobless claims|rate cut|rate hike|interest rates?)(?![\w-])"
+)
+# Dazi e guerra commerciale con USA/Cina (fanno parte della politica economica di Trump).
+_TRADE_WAR = re.compile(
+    r"(?<![\w-])(tariffs?|trade war|trade deal|export controls?)(?![\w-]).*"
+    r"(?<![\w-])(us|u\.s\.|usa|united states|american|china|chinese|beijing)(?![\w-])"
+    r"|(?<![\w-])(us|u\.s\.|usa|united states|american|china|chinese|beijing)(?![\w-]).*"
+    r"(?<![\w-])(tariffs?|trade war|trade deal|export controls?)(?![\w-])"
+)
+_US = re.compile(r"(?<![\w-])(us|u\.s\.|usa|united states|american|america|fed|federal reserve|powell|fomc)(?![\w-])")
+_MARKETS = re.compile(
+    r"(?<![\w-])(wall street|s&p 500|s&p|nasdaq|dow jones|dow|stocks|equities|vix)(?![\w-]).*"
+    r"(?<![\w-])(plunges?|plummets?|tumbles?|crash(es)?|sell-?off|rout|slumps?|"
+    r"record highs?|all-time highs?|soars?|surges?|biggest)(?![\w-])"
+    r"|bank (run|collapse|failure)|banking crisis|market crash|flash crash"
+)
+
+TOPIC_LABELS = {
+    "oro": "🥇 Oro",
+    "petrolio": "🛢️ Petrolio",
+    "dollaro": "💵 Dollaro",
+    "fed": "🏦 Fed e dati USA",
+    "trump": "🇺🇸 Trump e dazi",
+    "mercati": "📈 Mercati",
+}
+# Bonus di importanza per argomento (oro, petrolio e dollaro sono la priorità).
+TOPIC_BONUS = {"oro": 15, "petrolio": 15, "dollaro": 15, "fed": 10, "trump": 10, "mercati": 10}
+
+
+def topic(title):
+    """
+    Argomento della notizia per le ULTIM'ORA, oppure None se non interessa.
+    Ordine: oro, petrolio, dollaro, Fed/dati USA, Trump (solo economia), mercati.
+    """
+    lower = title.lower()
+    if _GOLD.search(lower) and not _GOLD_FALSE.search(lower):
+        return "oro"
+    if _OIL.search(lower) and not _OIL_FALSE.search(lower):
+        return "petrolio"
+    if _DOLLAR.search(lower) and not _DOLLAR_FALSE.search(lower):
+        return "dollaro"
+    if _FED_DATA.search(lower) and _US.search(lower):
+        return "fed"
+    if _TRUMP.search(lower) and _TRUMP_ECONOMY.search(lower):
+        return "trump"
+    if _TRADE_WAR.search(lower):
+        return "trump"
+    if _MARKETS.search(lower):
+        return "mercati"
+    return None
+
+
+# Movimenti forti di oro, petrolio e dollaro: "gold jumps 2%", "oil hits 3-month high"...
+_MOVE_PERCENT = re.compile(r"(\d+(?:[.,]\d+)?)\s?%")
+_MOVE_WORDS = re.compile(
+    r"(?<![\w-])(surges?|soars?|jumps?|spikes?|rall(y|ies)|plunges?|plummets?|tumbles?|"
+    r"slumps?|crash(es)?|sinks?|slides?|skyrockets?|biggest (daily |weekly )?(gain|drop|fall|rise))(?![\w-])"
+)
+_NEW_EXTREME = re.compile(
+    r"record|all-time high|\d+-(week|month|year) (high|low)|(week|month|year|decade) (high|low)|highest since|lowest since"
+)
+_OPEC_DECISION = re.compile(r"opec\+?.*(cut|cuts|hike|raise|raises|increase|boost|output|production|quota)")
+# Soglie del movimento percentuale per essere "importante".
+MOVE_THRESHOLD = {"oro": 1.5, "petrolio": 3.0, "dollaro": 0.8}
+
+
+def market_move_level(title, topic_name):
+    """
+    Livello extra per i movimenti di prezzo: 'critical' per movimenti enormi
+    o record dell'oro, 'high' per movimenti forti, None altrimenti.
+    """
+    if topic_name not in MOVE_THRESHOLD:
+        return None
+    lower = title.lower()
+    if topic_name == "petrolio" and _OPEC_DECISION.search(lower):
+        return "high"
+    percents = [float(p.replace(",", ".")) for p in _MOVE_PERCENT.findall(lower)]
+    biggest = max(percents) if percents else 0.0
+    if biggest >= 2 * MOVE_THRESHOLD[topic_name]:
+        return "critical"
+    if topic_name == "oro" and re.search(r"record|all-time high", lower):
+        return "critical"
+    if biggest >= MOVE_THRESHOLD[topic_name] or _NEW_EXTREME.search(lower) or _MOVE_WORDS.search(lower):
+        return "high"
+    return None
+
+
+_LEVEL_ORDER = ["info", "low", "medium", "high", "critical"]
+
+
+def effective_level(title):
+    """Livello finale: parole chiave + movimenti di mercato (oro, petrolio, dollaro, Borse)."""
+    if is_excluded(title):
+        return "info"
+    level = classify(title)
+    tp = topic(title)
+    extra = "high" if tp == "mercati" else market_move_level(title, tp)
+    if extra and _LEVEL_ORDER.index(extra) > _LEVEL_ORDER.index(level):
+        return extra
+    return level
+
+
+def is_excluded(title):
+    """True se il titolo è da scartare sempre (gossip, spiegoni, live blog...)."""
+    lower = title.lower()
+    stripped = lower.rstrip()
+    return (any(ex in lower for ex in EXCLUSIONS) or stripped.endswith("?")
+            or lower.startswith(EXCLUDED_STARTS) or bool(LIVE_BLOG.search(stripped)))

@@ -29,77 +29,64 @@ def item(uid, title, source, tier=2, category="geopolitica", age=0):
 
 
 def test_classifier():
-    assert classifier.classify("Russia launches massive missile attack on NATO base") == "critical"
     assert classifier.classify("Fed cuts rates by 25 basis points") == "critical"
     assert classifier.classify("US CPI rises more than expected in September") == "high"
     assert classifier.classify("Gold hits record high above $4,000") == "critical"
     assert classifier.classify("Actor wins award at film festival") == "info"
-    assert classifier.classify("Best fitness tips for the war on stress") == "info"
     assert classifier.classify("Company warns of weaker sales") == "info"   # "war" non in "warns"
     assert classifier.classify("Gold price prediction for next week") == "info"
 
 
+def test_topics():
+    """Dicembre 2026: solo oro, petrolio, dollaro, Fed/dati USA, Trump (economia), Borse."""
+    t = classifier.topic
+    assert t("Gold jumps 2% as Fed signals cuts") == "oro"
+    assert t("Oil surges 6% after attack on Saudi refinery") == "petrolio"
+    assert t("Houthis attack oil tankers in the Red Sea") == "petrolio", "geopolitica con petrolio: sì"
+    assert t("Dollar index hits 3-month high after strong jobs data") == "dollaro"
+    assert t("Fed holds rates steady, Powell signals cuts later this year") == "fed"
+    assert t("Trump announces 25% tariffs on EU imports") == "trump"
+    assert t("China announces new tariffs on US goods") == "trump"
+    assert t("Wall Street plunges as tech stocks tumble") == "mercati"
+    # Da scartare
+    assert t("Lebanon arrests Syrian general") is None
+    assert t("Iran launches missiles at US base in Iraq") is None, "geopolitica senza petrolio/oro: no"
+    assert t("Trump attends rally in Ohio") is None, "Trump senza economia: no"
+    assert t("Canada election results") is None
+    assert t("Dollar Tree shares fall") is None
+    assert t("Gold Coast tourism booms") is None
+    assert t("Ghana inflation accelerates for second month") is None
+
+
 def test_real_headlines():
-    """Titoli veri dai test del 7 ottobre 2026."""
     import config
 
     def score(title, tier, sources):
         return classifier.base_score(title, tier) + classifier.confirm_bonus(sources)
 
-    not_instant = [
-        ("US military aid to Israel continues three years into Gaza genocide", 2, 2),
-        ("Russia ‘pursuing strategy of terror’, EU’s von der Leyen says after deadly strikes on Ukraine – Europe live", 2, 1),
-        ("Ukrainian drones kill two, hit fuel hub in one of biggest attacks on Moscow region, Russia", 1, 1),
-        ("Fed minutes could detail rate-hike decision, policy path", 2, 2),
-    ]
-    for title, tier, sources in not_instant:
-        assert score(title, tier, sources) < config.INSTANT_THRESHOLD, title
-    discarded = [
-        ("Ghana inflation accelerates for second month in September", 1, 2),
-        ("Spanish Inflation Climbs to Three-And-a-Half Year High", 2, 3),
-        ("Candles lit in memory of those killed in October 7 attacks", 2, 1),
-        ("CPI Card Reports Q2 2026 Results: Full Earnings Call Transcript", 3, 1),
-        ("How has Israel’s genocide changed Gaza?", 2, 1),
-    ]
-    for title, tier, sources in discarded:
-        assert score(title, tier, sources) < config.RECAP_THRESHOLD, title
     instant = [
-        ("Fed cuts rates by 50 basis points in surprise move", 1, 3),
-        # con soglia 95 i dati "high" partono quando li confermano almeno 3 testate
-        ("Fed holds rates steady, Powell signals cuts later this year", 1, 3),
-        ("US CPI rises 0.4% in September, above expectations", 1, 3),
-        ("Gold hits record high above $4,500 as Iran tensions escalate", 2, 2),
-        ("Iran launches missiles at US base in Iraq", 1, 2),
+        ("Fed cuts rates by 50 basis points in surprise move", 1, 1),
+        ("Fed holds rates steady, Powell signals cuts later this year", 1, 1),
+        ("US CPI rises 0.4% in September, above expectations", 1, 1),
+        ("Gold hits record high above $4,500 as Iran tensions escalate", 2, 1),
+        ("Gold jumps 2% as dollar slides", 1, 1),
+        ("Gold jumps 2% as dollar slides", 2, 2),
+        ("Oil surges 6% after attack on Saudi refinery", 2, 1),
+        ("OPEC+ agrees to cut output by 1 million barrels a day", 1, 1),
+        ("Dollar index hits 3-month high after strong jobs data", 1, 1),
+        ("Trump announces 25% tariffs on EU imports", 1, 1),
+        ("Wall Street plunges as tech stocks tumble", 1, 1),
     ]
     for title, tier, sources in instant:
         assert score(title, tier, sources) >= config.INSTANT_THRESHOLD, title
-
-
-def test_market_relevance():
-    """8 ottobre: golpe in Brasile e tempesta tropicale non interessano la community."""
-    assert not classifier.is_market_relevant("Brazil military stages coup, arrests president")
-    assert not classifier.is_market_relevant("Tropical Storm Isaias to threaten Gulf Coast as a dangerous hurricane")
-    assert classifier.is_market_relevant("Houthis attack oil tankers in the Red Sea")
-    assert classifier.is_market_relevant("Trump says new tariffs on Europe start next week")
-    with tempfile.TemporaryDirectory() as tmp:
-        storage = Storage(Path(tmp) / "t.db")
-        engine = NewsEngine(storage)
-        touched = engine.ingest([
-            item("a", "Brazil military stages coup, arrests president", "Reuters", tier=1),
-            item("b", "Tropical Storm Isaias to threaten Gulf Coast as a dangerous hurricane", "CNN", tier=2),
-            item("c", "Houthis attack oil tankers in the Red Sea", "Reuters", tier=1),
-            item("d", "Fed holds rates steady, Powell signals cuts later this year", "Reuters", tier=1),
-        ])
-        titles = [i["title"] for i in engine.instant_candidates(touched)]
-        assert "Brazil military stages coup, arrests president" not in titles
-        recap = [i["title"] for i in engine.recap()]
-        assert not any("Brazil" in t or "Isaias" in t for t in recap)
-        # Le ULTIM'ORA già inviate non finiscono nel riepilogo del mattino
-        fed = next(i for i in engine.recap() if "Fed" in i["title"])
-        storage.mark_sent(fed["story_id"], time.time())
-        assert all("Fed" not in i["title"] for i in engine.recap())
-        assert any("tankers" in i["title"] for i in engine.recap())
-        storage.db.close()
+    not_instant = [
+        ("Gold steady ahead of Fed minutes", 2, 3),               # oro senza movimento
+        ("Gold price prediction for next week", 3, 2),
+        ("Fed minutes could detail rate-hike decision, policy path", 2, 2),
+        ("Gold jumps 2% as dollar slides", 3, 1),                # fonte minore da sola
+    ]
+    for title, tier, sources in not_instant:
+        assert score(title, tier, sources) < config.INSTANT_THRESHOLD, title
 
 
 def test_parse_feed():
@@ -116,32 +103,27 @@ def test_engine():
         storage = Storage(Path(tmp) / "t.db")
         engine = NewsEngine(storage)
 
-        # Notizia "high" da fonte tier 3: da sola non basta per l'invio immediato...
-        t1 = engine.ingest([item("a", "Israel airstrikes hit southern Lebanon overnight", "CrisisWatch", tier=3)])
+        # Oro da fonte minore: da sola non basta...
+        t1 = engine.ingest([item("a", "Gold jumps 2% as dollar slides on Fed bets", "FXStreet", tier=3)])
         assert engine.instant_candidates(t1) == []
-        # ...ma se altre due fonti la confermano, diventa importante.
-        t2 = engine.ingest([
-            item("b", "Israeli airstrikes hit southern Lebanon overnight, officials say", "Reuters", tier=1),
-            item("c", "Airstrikes hit southern Lebanon overnight", "Al Jazeera", tier=2),
-        ])
-        assert t1 == t2, "le tre notizie devono essere la stessa storia"
+        # ...ma se la riporta Reuters, parte.
+        t2 = engine.ingest([item("b", "Gold jumps 2% as dollar slides on Fed rate bets", "Reuters", tier=1)])
+        assert t1 == t2, "stessa storia"
         cands = engine.instant_candidates(t2)
-        assert len(cands) == 1 and cands[0]["num_sources"] == 3
+        assert len(cands) == 1 and cands[0]["category"] == "oro"
         storage.mark_sent(cands[0]["story_id"], time.time())
         assert engine.instant_candidates(t2) == [], "non deve essere inviata due volte"
 
-        # Gossip e notizie vecchie scartati
-        t3 = engine.ingest([item("d", "Celebrity wedding photos", "BBC")])
+        # Geopolitica senza petrolio/oro: mai, anche se grave e confermata
+        t3 = engine.ingest([
+            item("c", "Iran launches missiles at US base in Iraq", "Reuters", tier=1),
+            item("d", "Iran fires missiles at US base in Iraq", "AP News", tier=1),
+        ])
         assert engine.instant_candidates(t3) == []
-        t4 = engine.ingest([item("e", "Iran launches missiles at US base", "Reuters", tier=1, age=5 * 3600)])
+        # Notizie vecchie: no
+        t4 = engine.ingest([item("e", "Oil surges 6% after attack on Saudi refinery", "Reuters", tier=1,
+                                 age=5 * 3600)])
         assert engine.instant_candidates(t4) == [], "troppo vecchia per l'invio immediato"
-
-        # Riepilogo del mattino
-        engine.ingest([item("f", "Gold slips ahead of US CPI data", "Kitco", tier=2, category="oro")])
-        recap = engine.recap()
-        titles = [r["title"] for r in recap]
-        assert not any("Lebanon" in t for t in titles), "già inviata come ULTIM'ORA"
-        assert "Celebrity wedding photos" not in titles
         storage.db.close()
 
 
@@ -150,57 +132,16 @@ def test_no_duplicate_alerts():
     with tempfile.TemporaryDirectory() as tmp:
         storage = Storage(Path(tmp) / "t.db")
         engine = NewsEngine(storage)
-        t1 = engine.ingest([
-            item("a", "Iran launches missiles at US base in Iraq", "Reuters", tier=1),
-            item("b", "Iran fires missiles at US base in Iraq", "AP News", tier=1),
-        ])
+        t1 = engine.ingest([item("a", "Oil surges 6% after drone attack on Saudi refinery", "Reuters", tier=1)])
         first = engine.instant_candidates(t1)
         assert len(first) == 1
         storage.mark_sent(first[0]["story_id"], time.time())
-        # Un'ora dopo un'altra testata scrive lo stesso fatto con parole diverse
         t2 = engine.ingest([
-            item("c", "US base in Iraq hit by Iranian missiles, Pentagon says", "CNN", tier=2),
-            item("d", "Pentagon: Iranian missiles hit US base in Iraq", "BBC", tier=2),
+            item("b", "Saudi refinery drone attack sends oil prices soaring 6%", "CNBC", tier=2),
+            item("c", "Oil jumps 6% as drones hit Saudi refinery", "Bloomberg", tier=1),
         ])
         assert engine.instant_candidates(t2) == [], "doppione di una ULTIM'ORA già inviata"
         storage.db.close()
-
-
-def test_recap_rules():
-    from news_engine import recap_days_back
-    weekdays = {0, 1, 2, 3, 4}
-    assert recap_days_back(0, weekdays) == 3, "lunedì: tutto il weekend da venerdì"
-    assert recap_days_back(1, weekdays) == 1
-    assert recap_days_back(4, weekdays) == 1
-
-    with tempfile.TemporaryDirectory() as tmp:
-        storage = Storage(Path(tmp) / "t.db")
-        engine = NewsEngine(storage)
-        engine.ingest([item("a", "Iran launches missiles at US base in Iraq", "Reuters", tier=1)])
-        sent = engine.recap()[0]
-        storage.mark_sent(sent["story_id"], time.time())
-        # Stesso fatto, altra testata e altre parole: non deve finire nel riepilogo
-        engine.ingest([
-            item("b", "Pentagon says Iranian missiles hit US base in Iraq", "CNN", tier=2),
-            item("c", "Fed holds rates steady, Powell signals cuts later this year", "Reuters", tier=1),
-            item("d", "Houthis attack oil tankers in the Red Sea", "Reuters", tier=1),
-        ])
-        titles = [i["title"] for i in engine.recap()]
-        assert not any("missiles" in t for t in titles), "doppione di una ULTIM'ORA"
-        assert len(titles) == 2, "meno di 5: i doppioni non vengono sostituiti"
-        # Il lunedì il riepilogo guarda indietro di 3 giorni
-        old = item("e", "China announces new tariffs on US goods", "Reuters", tier=1, age=50 * 3600)
-        storage.add_item(old, storage.new_story(time.time() - 50 * 3600),
-                         classifier.base_score(old["title"], 1), time.time() - 50 * 3600)
-        assert not any("China" in i["title"] for i in engine.recap())
-        assert any("China" in i["title"] for i in engine.recap(window_hours=72))
-        storage.db.close()
-
-    weekend = messages.format_morning(datetime(2026, 11, 9, 6, 0), [], weekend=True)
-    assert "Nel weekend nessuna notizia" in weekend
-    monday = messages.format_morning(datetime(2026, 11, 9, 6, 0), [
-        {"category": "macro", "title_it": "La Fed", "source": "Reuters", "link": "https://r"}], weekend=True)
-    assert "notizie più importanti del weekend" in monday
 
 
 def test_translator():
@@ -252,18 +193,19 @@ def test_calendar():
 
 
 def test_messages():
-    recap = [{"category": "oro", "title_it": "L'oro <scende>", "source": "Kitco", "link": "https://k"}]
-    text = messages.format_morning(datetime(2026, 10, 6, 6, 0), recap)
+    text = messages.format_morning(datetime(2026, 10, 6, 6, 0))
     assert "Buongiorno a tutti" in text and "Martedì 6 ottobre 2026" in text
-    assert "notizie più importanti di ieri" in text and "1. 🥇" in text
-    assert "&lt;scende&gt;" in text
-    alert = messages.format_alert("critical", "macro", "La Fed taglia i tassi", "", "Reuters", 2, "https://r")
-    assert "ULTIM'ORA" in alert and "confermata da 2 fonti" in alert
+    assert text.strip().endswith("Buon trading 📈")
+    assert "<a href" not in text, "niente più elenco di notizie nel buongiorno"
+    alert = messages.format_alert("critical", "oro", "L'oro <vola>", "", "Reuters", 2, "https://r")
+    assert "ULTIM'ORA" in alert and "🥇 Oro" in alert and "confermata da 2 fonti" in alert
+    assert "&lt;vola&gt;" in alert
     parts = messages.split_message("riga\n" * 3000)
     assert all(len(p) <= 4000 for p in parts)
 
 
 if __name__ == "__main__":
-    for test in (test_classifier, test_real_headlines, test_market_relevance, test_parse_feed, test_engine, test_no_duplicate_alerts, test_recap_rules, test_translator, test_calendar, test_messages):
+    for test in (test_classifier, test_topics, test_real_headlines, test_parse_feed, test_engine,
+                 test_no_duplicate_alerts, test_translator, test_calendar, test_messages):
         test()
         print("OK", test.__name__)

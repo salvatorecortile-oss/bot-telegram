@@ -3,10 +3,10 @@
 Bot **solo notizie**: niente MT5, niente trade.
 Pubblica nel canale Community, con il tuo account Telegram (Telethon, **non** BotFather):
 
-- ☀️ **dal lunedì al venerdì alle 6:00** il buongiorno con il riepilogo (massimo 5 notizie, senza
-  doppioni delle ULTIM'ORA); il lunedì il riepilogo copre tutto il weekend; sabato e domenica niente riepilogo;
-- 🚨 **subito**, durante il giorno, ogni notizia davvero importante, tradotta in italiano;
-- 🌙 la sera **nessun** riepilogo.
+- 🚨 **ULTIM'ORA** appena escono, solo su **oro, petrolio, dollaro (DXY), Fed e dati USA,
+  Trump (solo economia e mercati) e Borse**; la geopolitica solo se parla di petrolio od oro;
+- ☀️ **dal lunedì al venerdì alle 6:00** il buongiorno (saluto, data, frase del giorno, "Buon trading");
+- 📅 **ogni lunedì alle 10:00** il calendario economico USA della settimana.
 
 ## Calendario economico del lunedì
 
@@ -33,34 +33,30 @@ Le fonti sono in `feeds.py`, divise in 4 categorie: 🥇 Oro · 🏦 Macro · �
 
 ## Come sceglie le notizie importanti
 
-World Monitor ha un filtro a parole chiave che dà a ogni titolo un livello
-(critical / high / medium / low / info). Il bot usa lo stesso filtro, convertito in Python (`classifier.py`),
-con in più le parole chiave su oro e macro (Fed, tassi, CPI, payrolls, record dell'oro...).
+**1. Argomento** (`classifier.topic()`): la notizia deve parlare di
 
-Ogni notizia riceve un **punteggio**:
-
-| Elemento | Punti |
+| Argomento | Esempi |
 |---|---|
-| Livello: critical / high / medium / low | 100 / 60 / 35 / 15 |
-| Fonte: tier 1 (Reuters, AP, Fed) / tier 2 (BBC, CNBC...) / tier 3 / tier 4 | +20 / +5 / 0 / −10 |
-| Ogni fonte in più che riporta la stessa notizia | +10 (max +30) |
-| Parla di oro | +10 |
+| 🥇 Oro | oro a record, oro +2%, banche centrali che comprano oro |
+| 🛢️ Petrolio | petrolio +3%, decisioni OPEC+, attacchi a petroliere/raffinerie, Hormuz |
+| 💵 Dollaro | DXY ai massimi/minimi, rendimenti dei Treasury |
+| 🏦 Fed e dati USA | decisione sui tassi, Powell, CPI, payrolls, PCE, PIL |
+| 🇺🇸 Trump e dazi | dazi, Fed, economia, accordi commerciali (non la politica interna) |
+| 📈 Mercati | Wall Street che crolla o fa record, crisi bancarie |
 
-- punteggio ≥ `INSTANT_THRESHOLD` (95) → inviata **subito**
-- punteggio ≥ `RECAP_THRESHOLD` (60) → entra nel **riepilogo delle 6:00**
-- sotto → **scartata**
+Tutto il resto (geopolitica senza petrolio/oro, politica di altri paesi, cronaca) viene scartato.
 
-La stessa notizia riportata da più fonti viene inviata **una volta sola**, e prima di ogni
-ULTIM'ORA il bot controlla che non parli di un fatto già inviato nelle ultime 24 ore.
-Se nello stesso momento ci sono più notizie importanti, parte **solo la più importante**:
-le altre finiscono nel riepilogo del mattino.
-Gossip, sport, articoli "previsioni prezzo", spiegoni ("How…?", "Why…"), trascrizioni,
-risultati aziendali e necrologi vengono sempre scartati.
-Quante notizie arrivano al massimo:
-- **ULTIM'ORA**: al massimo `MAX_ALERTS_PER_DAY` (5) al giorno, inviate appena escono,
-  anche a pochi minuti l'una dall'altra. Nelle giornate tranquille anche 0.
-  Con `MAX_ALERTS_PER_DAY=0` non c'è nessun limite.
-- **Riepilogo delle 6:00**: al massimo `RECAP_MAX_ITEMS` (5) notizie, le più importanti di ieri.
+**2. Importanza**: per oro, petrolio e dollaro conta il **movimento** (es. oro ≥ 1,5%,
+petrolio ≥ 3%, dollaro ≥ 0,8%, nuovi massimi/minimi, parole come "vola", "crolla").
+Al punteggio si sommano l'affidabilità della fonte (Reuters, AP, Bloomberg in alto) e il
+numero di testate che riportano la stessa notizia.
+
+- punteggio ≥ `INSTANT_THRESHOLD` (90) → **ULTIM'ORA**
+- articoli "in attesa di…", previsioni, spiegoni e live blog valgono meno o vengono scartati.
+
+Nessun limite giornaliero (`MAX_ALERTS_PER_DAY=0`). La stessa notizia non parte mai due volte
+(controllo sulle ULTIM'ORA delle ultime 24 ore, anche con parole diverse); se nello stesso
+momento ci sono più notizie importanti parte solo la più importante.
 
 ## Traduzione in italiano: DeepL API Free (gratis)
 
@@ -116,8 +112,8 @@ da quel momento invia solo quelle nuove.
 
 ## Regolazioni utili (`.env`)
 
-- Troppe notizie istantanee? Alza `INSTANT_THRESHOLD` (es. 105) o abbassa `MAX_ALERTS_PER_DAY`.
-- Troppo poche? Abbassa `INSTANT_THRESHOLD` (es. 85).
+- Troppe ULTIM'ORA? Alza `INSTANT_THRESHOLD` (es. 100) o metti un limite con `MAX_ALERTS_PER_DAY`.
+- Troppo poche? Abbassa `INSTANT_THRESHOLD` (es. 80).
 - Vuoi silenzio di notte? `QUIET_HOURS=23-6`.
 - Orario del buongiorno: `MORNING_HOUR` e `MORNING_MINUTE`.
 - Testi del buongiorno e formato dei messaggi: `messages.py`.

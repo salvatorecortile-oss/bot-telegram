@@ -20,7 +20,7 @@ from telethon import TelegramClient, errors
 import calendario
 import config
 import messages
-from news_engine import NewsEngine, fetch_all, recap_days_back
+from news_engine import NewsEngine, fetch_all
 from storage import Storage
 from translator import to_italian
 
@@ -161,19 +161,8 @@ class NewsBot:
 
     # ---------- buongiorno delle 6:00 ----------
     async def send_morning(self, now_local):
-        # Quanti giorni sono passati dall'ultimo riepilogo (lunedì: 3, da venerdì).
-        days = recap_days_back(now_local.weekday(), config.RECAP_DAYS)
-        recap = []
-        for info in self.engine.recap(window_hours=24 * days):
-            recap.append({
-                "category": info["category"],
-                "title_it": await asyncio.to_thread(to_italian, info["title"]),
-                "source": info["source"],
-                "link": info["link"],
-            })
-        await self.send(messages.format_morning(now_local, recap, weekend=days > 1))
-        log.info("Buongiorno inviato con %d notizie nel riepilogo (ultimi %d giorni).",
-                 len(recap), days)
+        await self.send(messages.format_morning(now_local))
+        log.info("Buongiorno inviato.")
 
     async def morning_loop(self):
         while True:

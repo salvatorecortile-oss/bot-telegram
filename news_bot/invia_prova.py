@@ -31,20 +31,13 @@ def build_messages():
         engine = NewsEngine(storage)
         print("Leggo le notizie...")
         engine.ingest(fetch_all())
-        recap_infos = engine.recap()
         all_infos = [engine.story_info(s["id"]) for s in storage.stories_since(0)]
         storage.db.close()
 
     print("Traduco...")
-    recap = [{
-        "category": info["category"],
-        "title_it": to_italian(info["title"]),
-        "source": info["source"],
-        "link": info["link"],
-    } for info in recap_infos]
-    morning = messages.format_morning(datetime.now(ZoneInfo(config.TIMEZONE)), recap)
+    morning = messages.format_morning(datetime.now(ZoneInfo(config.TIMEZONE)))
 
-    top = max((i for i in all_infos if i), key=lambda i: i["score"])
+    top = max((i for i in all_infos if i and i["category"]), key=lambda i: i["score"])
     alert = messages.format_alert(
         top["level"], top["category"], to_italian(top["title"]),
         "",  # solo il titolo, come le ULTIM'ORA vere

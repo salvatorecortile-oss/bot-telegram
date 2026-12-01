@@ -7,9 +7,10 @@ Prova il filtro SENZA pubblicare nulla su Telegram.
 
 Legenda:
 - [SUBITO]   = verrebbe inviata subito nel canale
-- [MATTINO]  = finirebbe nel riepilogo delle 6:00
+- [quasi]    = argomento giusto ma non abbastanza importante
 - [scarta]   = scartata
-Utile per regolare INSTANT_THRESHOLD e RECAP_THRESHOLD nel file .env.
+- [scarta]   = argomento che non interessa (geopolitica generale, politica, cronaca...)
+Utile per regolare INSTANT_THRESHOLD nel file .env.
 """
 import sys
 import tempfile
@@ -35,12 +36,12 @@ with tempfile.TemporaryDirectory() as tmp:
     for i in infos[:60]:
         if i["score"] >= config.INSTANT_THRESHOLD:
             tag = "[SUBITO] "
-        elif i["score"] >= config.RECAP_THRESHOLD:
-            tag = "[MATTINO]"
+        elif i["category"]:
+            tag = "[quasi]  "
         else:
             tag = "[scarta] "
-        print(f"{tag} {i['score']:>3}  {i['level']:<8} {i['category']:<11} "
+        print(f"{tag} {i['score']:>3}  {i['level']:<8} {str(i['category']):<9} "
               f"{i['num_sources']} fonti  {i['title'][:90]}  ({i['source']})")
-        if translate and i["score"] >= config.RECAP_THRESHOLD:
+        if translate and i["score"] >= config.INSTANT_THRESHOLD:
             print(f"            IT: {to_italian(i['title'])}")
     storage.db.close()
