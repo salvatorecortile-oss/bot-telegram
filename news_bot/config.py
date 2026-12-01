@@ -55,6 +55,8 @@ WEEKLY_MINUTE = int(os.getenv("WEEKLY_MINUTE", "0"))
 WEEKLY_PIN = os.getenv("WEEKLY_PIN", "true").strip().lower() in {"1", "true", "yes", "on"}
 
 POLL_SECONDS = int(os.getenv("POLL_SECONDS", "120"))
+# Le ricerche su Google News si rifanno al massimo ogni N minuti (evita l'errore 429).
+GOOGLE_NEWS_MINUTES = int(os.getenv("GOOGLE_NEWS_MINUTES", "10"))
 QUIET_HOURS = os.getenv("QUIET_HOURS", "").strip()
 
 # =========================

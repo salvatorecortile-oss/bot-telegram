@@ -18,7 +18,7 @@ log = logging.getLogger("news_bot")
 
 def fetch_all(feeds=FEEDS):
     """Scarica tutte le fonti in parallelo."""
-    with ThreadPoolExecutor(max_workers=8) as pool:
+    with ThreadPoolExecutor(max_workers=4) as pool:
         results = pool.map(fetch_feed, feeds)
     items = []
     for feed_items in results:

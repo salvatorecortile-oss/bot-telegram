@@ -6,11 +6,13 @@ import hashlib
 import html
 import logging
 import re
+import threading
 import time
 
 import feedparser
 import requests
 
+import config
 from classifier import publisher_tier
 
 log = logging.getLogger("news_bot")
@@ -77,12 +79,49 @@ def parse_feed(content, feed):
     return items
 
 
+# Google News blocca chi fa troppe richieste (errore 429 "Too Many Requests"):
+# le sue ricerche si rifanno ogni GOOGLE_NEWS_MINUTES, una alla volta, e una
+# ricerca bloccata viene messa in pausa (10 minuti, poi sempre di più fino a 1 ora).
+_google_lock = threading.Lock()
+_next_allowed = {}   # nome del feed -> quando si può rileggere
+_pause = {}          # nome del feed -> pausa attuale dopo un 429 (secondi)
+
+
+def _is_google_news(feed):
+    return "news.google.com" in feed["url"]
+
+
 def fetch_feed(feed, timeout=20):
-    """Scarica un feed. In caso di errore ritorna una lista vuota."""
+    """Scarica un feed. In caso di errore (o di pausa) ritorna una lista vuota."""
+    name = feed["name"]
+    if time.time() < _next_allowed.get(name, 0):
+        return []
+    if _is_google_news(feed):
+        with _google_lock:            # una richiesta a Google alla volta
+            items = _download(feed, timeout)
+            time.sleep(1)
+        return items
+    return _download(feed, timeout)
+
+
+def _download(feed, timeout):
+    name = feed["name"]
     try:
         response = requests.get(feed["url"], headers=HEADERS, timeout=timeout)
+        if response.status_code == 429:
+            pause = min(_pause.get(name, 300) * 2, 3600)          # 10 min, 20, 40, 60
+            retry_after = response.headers.get("Retry-After", "")
+            if retry_after.isdigit():
+                pause = max(pause, int(retry_after))
+            _pause[name] = pause
+            _next_allowed[name] = time.time() + pause
+            log.warning("Feed %s: troppe richieste, lo riprovo tra %d minuti.", name, pause // 60)
+            return []
         response.raise_for_status()
+        _pause.pop(name, None)
+        if _is_google_news(feed):
+            _next_allowed[name] = time.time() + config.GOOGLE_NEWS_MINUTES * 60
         return parse_feed(response.content, feed)
     except Exception as exc:
-        log.warning("Feed %s non disponibile: %s", feed["name"], exc)
+        log.warning("Feed %s non disponibile: %s", name, exc)
         return []
