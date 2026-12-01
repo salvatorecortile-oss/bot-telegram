@@ -2,6 +2,7 @@
 REM Avvia il Bot Guardiano e lo riavvia da solo se si ferma (es. internet caduto).
 REM Per fermarlo: chiudi questa finestra.
 cd /d "%~dp0"
+title YardFX Guardiano
 :loop
 python guardiano.py
 echo.
