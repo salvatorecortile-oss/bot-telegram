@@ -8,7 +8,6 @@ Prova il filtro SENZA pubblicare nulla su Telegram.
 Legenda:
 - [SUBITO]   = verrebbe inviata subito nel canale
 - [quasi]    = argomento giusto ma non abbastanza importante
-- [scarta]   = scartata
 - [scarta]   = argomento che non interessa (geopolitica generale, politica, cronaca...)
 Utile per regolare INSTANT_THRESHOLD nel file .env.
 """
