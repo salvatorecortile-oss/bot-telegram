@@ -103,6 +103,11 @@ class FakeMT5(types.ModuleType):
             self.positions[req["position"]].sl = req["sl"]
             self.positions[req["position"]].tp = req["tp"]
             return SimpleNamespace(retcode=10009, order=0, deal=0, price=0, volume=0)
+        if "position" in req and req["volume"] < self.positions[req["position"]].volume - 1e-9:  # parziale
+            p = self.positions[req["position"]]
+            p.volume = round(p.volume - req["volume"], 2)
+            d = self._deal(p.ticket, self.DEAL_ENTRY_OUT, req["price"], self.DEAL_REASON_EXPERT)
+            return SimpleNamespace(retcode=10009, order=d.ticket, deal=d.ticket, price=req["price"], volume=req["volume"])
         if "position" in req:  # chiusura
             p = self.positions.pop(req["position"])
             d = self._deal(p.ticket, self.DEAL_ENTRY_OUT, req["price"], self.DEAL_REASON_EXPERT)

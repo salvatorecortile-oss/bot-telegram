@@ -221,6 +221,12 @@ def update_tp(source_message_id, new_tp):
         )
 
 
+def update_volume(source_message_id, volume):
+    with get_connection() as conn:
+        conn.execute("UPDATE signals SET volume = ? WHERE source_message_id = ?",
+                     (float(volume), int(source_message_id)))
+
+
 def update_sl(source_message_id, new_sl):
     with get_connection() as conn:
         conn.execute(

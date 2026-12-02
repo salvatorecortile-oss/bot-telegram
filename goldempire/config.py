@@ -71,6 +71,12 @@ EXCLUDED_SIGNALS = {float(n) for n in os.getenv("EXCLUDED_SIGNALS", "").replace(
 RISK_DAILY_LOSS_PCT = float(os.getenv("RISK_DAILY_LOSS_PCT", "6") or 0)
 RISK_MONTHLY_LOSS_PCT = float(os.getenv("RISK_MONTHLY_LOSS_PCT", "20") or 0)
 
+# Copia identica delle operazioni aperte A MANO sul principale (stesso lotto, SL/TP,
+# chiusure anche parziali). true su principale E copie per attivarla.
+MIRROR_MANUAL = _bool("MIRROR_MANUAL", "false")
+# La copia non apre un'operazione manuale del principale piu' vecchia di cosi' (secondi).
+MIRROR_MAX_DELAY_SECONDS = float(os.getenv("MIRROR_MAX_DELAY_SECONDS", "300"))
+
 # Copia (SYNC_ROLE=follower): secondi di attesa della conferma di apertura del principale.
 FOLLOW_WAIT_SECONDS = float(os.getenv("FOLLOW_WAIT_SECONDS", "20"))
 

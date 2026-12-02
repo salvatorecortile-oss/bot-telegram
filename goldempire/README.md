@@ -44,6 +44,12 @@ Bot **indipendente**: ha il suo `.env`, la sua sessione Telegram, il suo databas
 - **Copie (SYNC_ROLE=follower)**: aprono un segnale solo se il conto principale l'ha aperto (conferma nel file
   condiviso, attesa massima `FOLLOW_WAIT_SECONDS`); se il principale è in pausa, spento o salta il segnale, le copie
   non aprono. Chiusure, SL, BE e TP del principale vengono copiati.
+- **Copia identica delle operazioni a mano** (`MIRROR_MANUAL=true` nel `.env` del principale **e** delle copie):
+  ogni operazione sull'oro aperta a mano sul principale viene aperta anche sulle copie, **con lo stesso lotto**,
+  SL e TP, anche se va contro le regole del bot (es. terzo BUY) o non è un segnale della sala. SL/TP modificati,
+  chiusure parziali e chiusura vengono copiati; anche le chiusure parziali a mano delle operazioni dei segnali.
+  Non vengono copiate le operazioni già aperte all'attivazione, né quelle arrivate alla copia dopo più di
+  `MIRROR_MAX_DELAY_SECONDS` (300). Con questa funzione attiva non aprire a mano anche sulle copie.
 - **Operazioni aperte a mano**: il bot le collega al segnale con stessa direzione e stesso SL/TP (o ingresso
   vicino). Sulle copie, se il principale ne ha collegata una, la copia collega la sua e mette lo stesso SL/TP.
   Se invece non c'è nessuna corrispondenza (es. aperta a mano senza SL/TP, ingresso diverso) la copia, dopo

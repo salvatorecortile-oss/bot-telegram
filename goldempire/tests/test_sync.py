@@ -167,12 +167,114 @@ async def follower():
     print("OK - follower: senza dati del principale usa SL/TP del segnale Telegram.")
 
 
+async def master_mirror():
+    """Copia identica delle operazioni aperte A MANO sul principale (MIRROR_MANUAL=true)."""
+    os.environ.update({"SYNC_FILE": SYNC_FILE, "SYNC_ROLE": "master"})
+    import test_flow as F
+    tg, mt5 = F.install_fakes(True)
+    import database as db
+    db.set_db_path(os.path.join(tempfile.mkdtemp(), "m2.db"))
+    import main
+    import sync
+    from types import SimpleNamespace
+    db.init_database()
+    main.MT5_READY = True
+    main.MIRROR_MANUAL = True
+    T = __import__("test_parser")
+
+    def manual(direction, volume, sl, tp):
+        mt5.next_ticket += 1
+        t = mt5.next_ticket
+        mt5.positions[t] = SimpleNamespace(ticket=t, magic=0, symbol="XAUUSD", volume=volume, price_open=4100.0,
+                                           type=mt5.POSITION_TYPE_BUY if direction == "BUY" else mt5.POSITION_TYPE_SELL,
+                                           price_current=4100.0, sl=sl, tp=tp, profit=0.0, time=t, time_msc=t)
+        return t
+
+    mt5.bid, mt5.ask = 4100.00, 4100.30
+    old = manual("BUY", 0.01, 4050.0, 0.0)              # gia' aperta all'attivazione: NON copiata
+    await main.master_mirror_once()
+    m1 = manual("SELL", 0.03, 4150.0, 4000.0)           # nuova, contro le regole: copiata identica
+    m2 = manual("BUY", 0.02, 4060.0, 4200.0)
+    await main.master_mirror_once()
+    mt5.positions[m1].sl = 4140.0                          # SL spostato a mano
+    await main.master_mirror_once()
+    mt5.positions[m1].volume = 0.01                        # chiusura parziale a mano (0,02)
+    await main.master_mirror_once()
+    mt5.broker_close(m1, 4090.0, mt5.DEAL_REASON_EXPERT)   # chiusa a mano
+    await main.master_mirror_once()
+    # Operazione di un segnale chiusa in parte a mano sul principale
+    await main.source_message_handler(F.event(F.msg(40, T.ENTRA_53_SELL)))
+    r40 = db.get_signal(40)
+    mt5.positions[r40["position_ticket"]].volume = 0.02
+    db.update_volume(40, 0.02)
+    await main.master_mirror_once()                        # niente: volume uguale
+    mt5.positions[r40["position_ticket"]].volume = 0.01
+    await main.master_mirror_once()
+    ev = [(e["source_message_id"], e["kind"], e["value"]) for e in sync.read_after(0)
+          if e["kind"].startswith("MIRROR_") or e["kind"] == "PARTIAL"]
+    assert not any(s == old for s, _, _ in ev), ev
+    assert ev == [(m1, "MIRROR_OPEN", None), (m2, "MIRROR_OPEN", None), (m1, "MIRROR_SLTP", None),
+                  (m1, "MIRROR_PARTIAL", 0.02), (m1, "MIRROR_CLOSE", None), (40, "PARTIAL", 0.01)], ev
+    # Se MT5 non risponde (positions_get = None) non deve chiudere nulla sulle copie
+    real = mt5.positions_get
+    mt5.positions_get = lambda ticket=None, symbol=None: None
+    try:
+        await main.master_mirror_once()
+        raise AssertionError("doveva fallire")
+    except RuntimeError:
+        pass
+    mt5.positions_get = real
+    assert len([e for e in sync.read_after(0) if e["kind"] == "MIRROR_CLOSE"]) == 1
+    print("OK - principale: operazioni manuali (apertura, SL, parziale, chiusura) e parziali dei segnali scritti.")
+
+
+async def follower_mirror():
+    os.environ.update({"SYNC_FILE": SYNC_FILE, "SYNC_ROLE": "follower", "PUBLISH_TO_CHANNEL": "false"})
+    import test_flow as F
+    tg, mt5 = F.install_fakes(True)
+    import database as db
+    db.set_db_path(os.path.join(tempfile.mkdtemp(), "f2.db"))
+    import main
+    import json
+    db.init_database()
+    main.MT5_READY = True
+    main.MIRROR_MANUAL = True
+    T = __import__("test_parser")
+    mt5.bid, mt5.ask = 4100.40, 4100.70
+    await main.source_message_handler(F.event(F.msg(40, T.ENTRA_53_SELL)))
+    p40 = mt5.positions[db.get_signal(40)["position_ticket"]]
+    p40.volume = 0.02
+    db.update_volume(40, 0.02)
+    await _pass(main.sync_follower_loop, 2.5)
+    mirror = json.loads(db.get_setting("mirror_map"))
+    copies = [p for p in mt5.positions.values() if p.ticket != p40.ticket]
+    assert len(copies) == 1, copies                        # m1 aperta e poi chiusa, m2 ancora aperta
+    c = copies[0]
+    assert c.type == mt5.POSITION_TYPE_BUY and c.volume == 0.02 and c.sl == 4060.0 and c.tp == 4200.0, c
+    assert len(mirror) == 1 and list(mirror.values()) == [c.ticket], mirror
+    closed_m1 = [d for d in mt5.deals if d.entry == mt5.DEAL_ENTRY_OUT]
+    assert len(closed_m1) >= 2                             # parziale + chiusura della copia di m1 (+ parziale del 40)
+    assert p40.volume == 0.01 and db.get_signal(40)["volume"] == 0.01, (p40.volume, db.get_signal(40))
+    # La copia identica non viene "collegata" a un segnale dall'adozione
+    await main.adopt_manual_positions()
+    assert db.get_open_signals()[0]["source_message_id"] == 40 and len(db.get_open_signals()) == 1
+    # Operazione manuale del principale arrivata troppo tardi (copia spenta piu' di 5 minuti): non aperta
+    n = len(mt5.positions)
+    await main.apply_mirror_event({"id": 0, "source_message_id": 777, "kind": "MIRROR_OPEN", "value": None,
+                                   "data": {"direction": "BUY", "volume": 0.01, "sl": 0, "tp": 0, "at": 1.0}})
+    assert len(mt5.positions) == n and "777" not in json.loads(db.get_setting("mirror_map"))
+    print("OK - copia: operazione manuale del principale aperta identica (lotto, SL, TP), parziale e chiusura copiate.")
+
+
 if __name__ == "__main__":
     if len(sys.argv) > 1:
-        asyncio.run(master() if sys.argv[1] == "master" else follower())
+        asyncio.run({"master": master, "follower": follower, "master_mirror": master_mirror,
+                     "follower_mirror": follower_mirror}[sys.argv[1]]())
     else:
         if os.path.exists(SYNC_FILE):
             os.remove(SYNC_FILE)
         subprocess.run([sys.executable, __file__, "master"], check=True)
         subprocess.run([sys.executable, __file__, "follower"], check=True)
+        subprocess.run([sys.executable, __file__, "master_mirror"], check=True)
+        subprocess.run([sys.executable, __file__, "follower_mirror"], check=True)
         os.remove(SYNC_FILE)

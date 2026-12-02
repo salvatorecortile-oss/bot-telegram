@@ -36,6 +36,8 @@ from config import (
     MAGIC_NUMBER,
     MAX_ENTRY_DISTANCE,
     MAX_SIGNAL_AGE_SECONDS,
+    MIRROR_MANUAL,
+    MIRROR_MAX_DELAY_SECONDS,
     MONITOR_INTERVAL_SECONDS,
     EXCLUDED_SIGNALS,
     FOLLOW_WAIT_SECONDS,
@@ -929,6 +931,10 @@ async def _follower_fallback(position, signals, used, server_now):
 async def adopt_manual_positions():
     open_rows = db.get_open_signals()
     known = {int(r["position_ticket"]) for r in open_rows if r["position_ticket"]}
+    # Copie identiche delle operazioni manuali del principale: le gestisce la copia, non i segnali.
+    known_mirror = mirror_tickets()
+    for ticket in known_mirror:
+        mt5x.register_ticket(ticket)
     for ticket in known:
         mt5x.register_ticket(ticket)
 
@@ -942,7 +948,7 @@ async def adopt_manual_positions():
         p for p in candidates
         # Aperte a mano, oppure aperte dal bot ma rimaste senza ticket nel database
         # (es. "ticket della posizione non trovato" subito dopo l'esecuzione).
-        if int(p.ticket) not in known
+        if int(p.ticket) not in known and int(p.ticket) not in known_mirror
     ]
     if not candidates:
         # Operazioni manuali gia' collegate in un avvio precedente: cerca comunque
@@ -1137,7 +1143,13 @@ async def adopt_loop():
 
 async def apply_sync_event(event):
     """Fa sulla nostra operazione quello che il conto principale ha fatto sulla sua."""
+    if event["kind"].startswith("MIRROR_") or event["kind"] == "PARTIAL":
+        if MIRROR_MANUAL:
+            await apply_mirror_event(event)
+        return
     if event["kind"] == "ADOPT":
+        if MIRROR_MANUAL:
+            return  # con la copia identica l'operazione manuale l'ha gia' aperta MIRROR_OPEN
         await follow_master_adoption(event["source_message_id"], event.get("data") or {})
         return
     if event["kind"] not in ("CLOSE", "SL", "BE", "TP"):
@@ -1205,6 +1217,7 @@ async def follow_master_adoption(source_id, data, retry=False):
     direction = data.get("direction")
     wanted_type = 0 if direction == "BUY" else 1  # POSITION_TYPE_BUY / SELL
     known = {int(r["position_ticket"]) for r in db.get_open_signals() if r["position_ticket"]}
+    known |= mirror_tickets()
     candidates = [p for p in await asyncio.to_thread(mt5x.get_symbol_positions)
                   if int(p.ticket) not in known and int(p.type) == wanted_type
                   and int(p.magic) in (0, int(MAGIC_NUMBER))]  # a mano (magic 0) o del bot, mai di altri bot
@@ -1239,6 +1252,161 @@ async def follow_master_adoption(source_id, data, retry=False):
     logger.info("🔁 ALLINEATO: posizione %s %s @ %.2f aperta a mano collegata al SIGNAL %s come sul "
                 "conto principale (SL %.2f, TP %s)", position.ticket, direction, float(position.price_open),
                 data.get("signal_no"), sl, f"{tp:.2f}" if tp else "nessuno")
+
+
+# ============================================================
+# COPIA IDENTICA DELLE OPERAZIONI APERTE A MANO (MIRROR_MANUAL=true)
+# ============================================================
+# Principale: ogni 2 secondi guarda le sue posizioni aperte a mano (magic 0) e scrive
+# nel file condiviso apertura, SL/TP, chiusure parziali e chiusura. Guarda anche il
+# lotto delle operazioni dei segnali (chiusure parziali fatte a mano).
+# Copia: apre la stessa operazione (stesso lotto, SL, TP) e la gestisce uguale.
+
+def _json_setting(key):
+    try:
+        return json.loads(db.get_setting(key, "") or "{}")
+    except ValueError:
+        return {}
+
+
+def mirror_tickets():
+    """Ticket delle copie identiche aperte su questo conto."""
+    return {int(v) for v in _json_setting("mirror_map").values()}
+
+
+_mirror_missing = {}
+
+
+async def master_mirror_once():
+    positions = await asyncio.to_thread(mt5x.get_symbol_positions_checked)
+    manual = {int(p.ticket): p for p in positions if int(p.magic) == 0}
+    first_run = db.get_setting("mirror_master_state") is None
+    state = _json_setting("mirror_master_state")
+    if first_run:
+        # Attivazione: le operazioni manuali gia' aperte non vengono copiate.
+        state = {str(t): {"volume": float(p.volume), "sl": float(p.sl or 0), "tp": float(p.tp or 0)}
+                 for t, p in manual.items()}
+        db.set_setting("mirror_master_state", json.dumps(state))
+        logger.info("🪞 COPIA OPERAZIONI MANUALI attiva (%d gia' aperte non copiate).", len(state))
+        return
+    changed = False
+    for ticket, p in manual.items():
+        key = str(ticket)
+        _mirror_missing.pop(key, None)
+        now = {"volume": float(p.volume), "sl": float(p.sl or 0), "tp": float(p.tp or 0)}
+        old = state.get(key)
+        direction = "BUY" if int(p.type) == 0 else "SELL"
+        if old is None:
+            sync.publish(ticket, "MIRROR_OPEN", data={**now, "direction": direction, "at": time.time()})
+            logger.info("🪞 Operazione manuale %s %s %.2f lotti (SL %.2f, TP %.2f) -> copiata sui conti copia",
+                        ticket, direction, now["volume"], now["sl"], now["tp"])
+            state[key] = now
+            changed = True
+            continue
+        if now["volume"] < old["volume"] - 1e-6:
+            sync.publish(ticket, "MIRROR_PARTIAL", value=round(old["volume"] - now["volume"], 2))
+            logger.info("🪞 Chiusura parziale manuale %s: %.2f lotti -> copiata", ticket, old["volume"] - now["volume"])
+        if abs(now["sl"] - old["sl"]) > 1e-6 or abs(now["tp"] - old["tp"]) > 1e-6:
+            sync.publish(ticket, "MIRROR_SLTP", data={"sl": now["sl"], "tp": now["tp"]})
+            logger.info("🪞 SL/TP manuale %s -> SL %.2f TP %.2f copiati", ticket, now["sl"], now["tp"])
+        if now != old:
+            state[key] = now
+            changed = True
+    for key in [k for k in state if int(k) not in manual]:
+        # Chiusa: confermata dallo storico, oppure assente da 5 controlli di fila.
+        _mirror_missing[key] = _mirror_missing.get(key, 0) + 1
+        closed = await asyncio.to_thread(mt5x.get_closed_position_info, int(key))
+        if closed is None and _mirror_missing[key] < 5:
+            continue
+        sync.publish(int(key), "MIRROR_CLOSE")
+        logger.info("🪞 Operazione manuale %s chiusa -> chiusa anche sui conti copia", key)
+        state.pop(key)
+        _mirror_missing.pop(key, None)
+        changed = True
+    # Operazioni dei segnali: chiusura parziale fatta a mano sul principale.
+    by_ticket = {int(p.ticket): p for p in positions}
+    for row in db.get_open_signals():
+        p = by_ticket.get(int(row["position_ticket"] or 0))
+        if p is None or int(p.magic) == 0 or not row["volume"]:
+            continue
+        if float(p.volume) < float(row["volume"]) - 1e-6:
+            closed_volume = round(float(row["volume"]) - float(p.volume), 2)
+            sync.publish(row["source_message_id"], "PARTIAL", value=closed_volume)
+            db.update_volume(row["source_message_id"], float(p.volume))
+            logger.info("🪞 Chiusura parziale SIGNAL %s %s: %.2f lotti -> copiata",
+                        row["signal_no"], row["direction"], closed_volume)
+    if changed:
+        db.set_setting("mirror_master_state", json.dumps(state))
+
+
+async def master_mirror_loop():
+    while True:
+        try:
+            if TRADING_ENABLED and MT5_READY:
+                await master_mirror_once()
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.exception("❌ ERRORE COPIA OPERAZIONI MANUALI")
+        await asyncio.sleep(2)
+
+
+async def apply_mirror_event(event):
+    """Copia: fa sulla sua operazione identica quello che il principale ha fatto a mano."""
+    kind, data = event["kind"], event.get("data") or {}
+    if kind == "PARTIAL":
+        row = db.get_signal(event["source_message_id"])
+        if row is None or row["status"] != db.OPEN_STATUS or not row["position_ticket"]:
+            return
+        ticket = int(row["position_ticket"])
+        mt5x.register_ticket(ticket)
+        if not await asyncio.to_thread(mt5x.is_position_open, ticket):
+            return
+        await asyncio.to_thread(mt5x.close_position, ticket, float(event["value"] or 0))
+        left = await asyncio.to_thread(mt5x.get_symbol_positions)
+        for p in left:
+            if int(p.ticket) == ticket:
+                db.update_volume(row["source_message_id"], float(p.volume))
+        logger.info("🔁 ALLINEATO: SIGNAL %s %s chiusura parziale di %.2f lotti come sul principale",
+                    row["signal_no"], row["direction"], float(event["value"] or 0))
+        return
+    mirror_map = _json_setting("mirror_map")
+    key = str(event["source_message_id"])
+    if kind == "MIRROR_OPEN":
+        if key in mirror_map:
+            return
+        age = time.time() - float(data.get("at") or 0)
+        if age > MIRROR_MAX_DELAY_SECONDS:
+            logger.info("⏭️ Copia operazione manuale %s saltata: aperta sul principale %.0f secondi fa.", key, age)
+            return
+        ticket, price, volume, sl, tp = await asyncio.to_thread(
+            mt5x.open_mirror_order, data["direction"], float(data["volume"]), data.get("sl"), data.get("tp"))
+        mirror_map[key] = ticket
+        db.set_setting("mirror_map", json.dumps(mirror_map))
+        mt5x.register_ticket(ticket)
+        logger.info("🔁 COPIA OPERAZIONE MANUALE | %s %.2f lotti @ %.2f | SL %.2f TP %.2f | Position %s (principale %s)",
+                    data["direction"], volume, price, sl, tp, ticket, key)
+        return
+    ticket = mirror_map.get(key)
+    if ticket is None:
+        return
+    mt5x.register_ticket(ticket)
+    if not await asyncio.to_thread(mt5x.is_position_open, ticket):
+        if kind == "MIRROR_CLOSE":
+            mirror_map.pop(key, None)
+            db.set_setting("mirror_map", json.dumps(mirror_map))
+        return
+    if kind == "MIRROR_SLTP":
+        sl, tp = await asyncio.to_thread(mt5x.set_levels, ticket, float(data.get("sl") or 0), float(data.get("tp") or 0))
+        logger.info("🔁 ALLINEATO: operazione manuale %s -> SL %.2f TP %.2f", ticket, sl, tp)
+    elif kind == "MIRROR_PARTIAL":
+        await asyncio.to_thread(mt5x.close_position, ticket, float(event["value"] or 0))
+        logger.info("🔁 ALLINEATO: operazione manuale %s chiusura parziale di %.2f lotti", ticket, float(event["value"] or 0))
+    elif kind == "MIRROR_CLOSE":
+        price = await asyncio.to_thread(mt5x.close_position, ticket)
+        mirror_map.pop(key, None)
+        db.set_setting("mirror_map", json.dumps(mirror_map))
+        logger.info("🔁 ALLINEATO: operazione manuale %s chiusa a %.2f come sul principale", ticket, price)
 
 
 async def sync_follower_loop():
@@ -1627,6 +1795,8 @@ async def main():
         tasks.append(asyncio.create_task(adopt_loop()))
         if sync.IS_FOLLOWER:
             tasks.append(asyncio.create_task(sync_follower_loop()))
+        if sync.IS_MASTER and MIRROR_MANUAL:
+            tasks.append(asyncio.create_task(master_mirror_loop()))
         if (RISK_DAILY_LOSS_PCT or RISK_MONTHLY_LOSS_PCT) and not sync.IS_FOLLOWER:
             tasks.append(asyncio.create_task(risk_loop()))
 

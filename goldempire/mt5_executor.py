@@ -398,8 +398,8 @@ def set_levels(position_ticket, sl=None, tp=None):
         return new_sl, new_tp
 
 
-def close_position(position_ticket):
-    """Chiude a mercato la posizione. Restituisce il prezzo di chiusura."""
+def close_position(position_ticket, volume=None):
+    """Chiude a mercato la posizione (tutta, o solo `volume` lotti). Restituisce il prezzo."""
     _require_mt5()
     with _MT5_LOCK:
         info = _symbol_info()
@@ -413,10 +413,13 @@ def close_position(position_ticket):
         is_buy = int(position.type) == mt5.POSITION_TYPE_BUY
         price = round(float(tick.bid if is_buy else tick.ask), int(info.digits))
 
+        close_volume = float(position.volume)
+        if volume is not None:
+            close_volume = min(close_volume, _normalize_volume(volume, info))
         result = _send({
             "action": mt5.TRADE_ACTION_DEAL,
             "symbol": MT5_SYMBOL,
-            "volume": float(position.volume),
+            "volume": close_volume,
             "type": mt5.ORDER_TYPE_SELL if is_buy else mt5.ORDER_TYPE_BUY,
             "position": int(position_ticket),
             "price": price,
@@ -488,6 +491,58 @@ def server_time():
     with _MT5_LOCK:
         tick = mt5.symbol_info_tick(MT5_SYMBOL)
         return int(getattr(tick, "time", 0) or 0)
+
+
+def get_symbol_positions_checked():
+    """Come get_symbol_positions, ma errore se MT5 non risponde (mai una lista vuota per sbaglio)."""
+    _require_mt5()
+    with _MT5_LOCK:
+        positions = mt5.positions_get(symbol=MT5_SYMBOL)
+        if positions is None:
+            raise RuntimeError(f"Posizioni MT5 non disponibili: {mt5.last_error()}")
+        return list(positions)
+
+
+def open_mirror_order(direction, volume, sl, tp):
+    """
+    Copia di un'operazione aperta a mano sul conto principale: stesso lotto, SL e TP.
+    Se SL o TP non sono piu' validi al prezzo di adesso vengono tolti (li rimette
+    l'aggiornamento successivo). Restituisce (ticket, prezzo, lotto, sl, tp).
+    """
+    _require_mt5()
+    with _MT5_LOCK:
+        info = _symbol_info()
+        digits = int(info.digits)
+        direction = direction.upper()
+        tick = mt5.symbol_info_tick(MT5_SYMBOL)
+        if tick is None:
+            raise RuntimeError(f"Prezzo non disponibile per {MT5_SYMBOL}: {mt5.last_error()}")
+        price = round(float(tick.ask if direction == "BUY" else tick.bid), digits)
+        sl = round(float(sl or 0.0), digits)
+        tp = round(float(tp or 0.0), digits)
+        if sl and ((direction == "BUY" and sl >= price) or (direction == "SELL" and sl <= price)):
+            sl = 0.0
+        if tp and ((direction == "BUY" and tp <= price) or (direction == "SELL" and tp >= price)):
+            tp = 0.0
+        volume = _normalize_volume(volume, info)
+        result = _send({
+            "action": mt5.TRADE_ACTION_DEAL,
+            "symbol": MT5_SYMBOL,
+            "volume": volume,
+            "type": mt5.ORDER_TYPE_BUY if direction == "BUY" else mt5.ORDER_TYPE_SELL,
+            "price": price,
+            "sl": sl,
+            "tp": tp,
+            "deviation": int(DEVIATION),
+            "magic": int(MAGIC_NUMBER),
+            "comment": ORDER_COMMENT,
+            "type_time": mt5.ORDER_TIME_GTC,
+            "type_filling": _filling_mode(info),
+        })
+        ticket = _find_position_ticket(result, direction)
+        if not ticket:
+            raise RuntimeError("Copia eseguita ma ticket della posizione non trovato: controlla MT5.")
+        return int(ticket), float(getattr(result, "price", 0.0) or 0.0) or price, volume, sl, tp
 
 
 def get_symbol_positions():
