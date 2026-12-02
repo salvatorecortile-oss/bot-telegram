@@ -6,6 +6,9 @@ Kit grafico e procedura di montaggio passo passo: `contenuti/yardfx_video/` (leg
 Ogni nuovo video di riferimento va scomposto (fondo, testo, grafica, passaggi, ritmo, chiusura), aggiunto alla libreria
 e, se ha una tecnica utile, rifatto da zero in stile YardFX. Mai copiare loghi, musiche, foto o grafiche di altri creator.
 
+## PRIMA DI TUTTO: LINEE GUIDA TIKTOK E INSTAGRAM
+Prima di scrivere lo script di qualsiasi contenuto rileggi `LINEE_GUIDA_PIATTAFORME.md` e, prima di pubblicare, passa la sua checklist (10 domande, tutte «sì»). Dopo la rimozione del 2/12 su TikTok, altre violazioni possono bloccare l'account.
+
 ## VIDEO MODELLO (qualità da raggiungere sempre)
 **Strategia base #1: RSI**, programmato per l'11 novembre 2026 alle 10:00. Codice: `yardfx_video/esempi/strategia1_rsi.py`.
 
