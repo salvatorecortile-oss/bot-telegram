@@ -22,6 +22,7 @@ Paletti fissi presi da questo video:
 Ogni video alterna almeno 2 dei 3 mondi (di solito 3), scelti scena per scena in base a cosa si dice:
 - **NOTTE** (video 1 + 4): blu notte, raggi, costellazione, faretto, icone luminose, numeri giganti con alone, linea del tempo a nodi. Per ganci, numeri e chiusure.
 - **TERMINALE** (video 2 + 5 + 6): grafite, schede di app in prospettiva con lente, widget del prezzo fisso, chip ✓/✕, barre scenario, grafici con zone, schede trade, notifiche. Per dati, livelli e trade.
+- **PROGETTO** (dal 2/12, `Y.blueprint_bg`): blu tecnico con griglia bianca e linee a gesso (`Y.CHALK`), per disegnare le figure del grafico.
 - **QUADERNO** (r601 + video 3): carta a quadretti, titoli numerati in corsivo elegante, disegni a mano, frecce tratteggiate, timbri, barrati. Per spiegare il perché.
 
 Firme fisse in tutti i mondi:
@@ -47,7 +48,7 @@ Font:
 
 ## Sempre / mai
 - Sempre: @yard.fx (col punto) in chiusura; "Contenuto informativo. Il trading comporta rischi." piccolo in basso.
-- Sempre: voce «salvatore» di Speechify generata da Claude (`Y.voice_speechify`, README sezione 2). Ogni tanto, senza strafare, cambia qualcosina prendendo spunto dalla libreria (README sezione 6): lo stile attuale piace.
+- Sempre: voce «salvatore» di Speechify generata da Claude (`Y.voice_speechify`, README sezione 2). A ogni video varia (richiesta di Salvatore del 2/12, per testare più format): rispetto ai video precedenti cambia almeno sfondo/mondo, base musicale e transizioni, prendendo spunto dalla libreria (README sezione 6); le firme fisse restano. Le basi musicali le crei tu in `suoni.py` (music, music_cinematic, music_minimal, music_deep…): mai musiche di altri creator.
 - Sempre, chiarezza prima di tutto (richiesta di Salvatore del 18/11, dopo la Strategia #5 «che non spiega nulla»): voce e scritte precise e complete, così chi guarda può provarlo subito sul grafico.
   - Termini tecnici giusti (time frame H1/M15, time frame operativo, EMA 50, trend rialzista/ribassista, massimi e minimi crescenti/decrescenti, ritracciamento, tocco, rifiuto con lo spike, chiusura della candela, buy, sell, stop loss, take profit, laterale), spiegati in parole semplici la prima volta.
   - Nelle strategie, passo per passo: time frame della direzione e time frame dell'entrata (e perché sono collegati); come si riconosce il trend; cosa deve fare il prezzo esattamente per entrare (es. la candela M15 tocca l'EMA 50 e la rifiuta con lo spike senza chiudere oltre); BUY e SELL ognuno con condizioni, stop loss e take profit; quando NON si opera.

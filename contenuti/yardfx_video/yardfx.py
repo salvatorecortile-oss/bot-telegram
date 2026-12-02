@@ -942,8 +942,8 @@ def captions_pop(img, t, words, groups, keys, dark, y=1585, end=None, size=78):
     txt = [words[i][0].upper().strip('.,:;') for i in gi]
     ws = [d.textlength(w, font=f) for w in txt]
     tot = sum(ws) + sp * (len(txt) - 1)
-    if tot > W - 100:                                  # parole lunghe: rimpicciolisce il gruppo per stare nello schermo
-        size = int(size * (W - 100) / tot); f = F(COND, size); ws = [d.textlength(w, font=f) for w in txt]
+    if tot > W - 300:                                  # parole lunghe: rimpicciolisce il gruppo per stare nella zona sicura di TikTok
+        size = int(size * (W - 300) / tot); f = F(COND, size); ws = [d.textlength(w, font=f) for w in txt]
     x = W / 2 - (sum(ws) + sp * (len(txt) - 1)) / 2
     gstart = words[gi[0]][1]; lift = 30 * (1 - back((t - gstart + 0.05) / 0.25))
     for i, w, wd in zip(gi, txt, ws):
@@ -1080,7 +1080,7 @@ def cta_four(img, t, times, comment_word=None, y0=640, dark=True):
         y = y0 + k * 210
         def draw(b, kind=kind, lab=lab, col=col, y=y):
             d = ImageDraw.Draw(b); cc = col if not (kind == 'commenta' and not dark) else INK
-            d.rounded_rectangle((150, y - 85, W - 150, y + 85), radius=42, fill=CARD if dark else WHITE, outline=col if col != WHITE else GOLD, width=4)
+            d.rounded_rectangle((130, y - 85, W - 190, y + 85), radius=42, fill=CARD if dark else WHITE, outline=col if col != WHITE else GOLD, width=4)
             _cta_icon(d, kind, 260, y, 120, cc)
             fs = 74 if not (kind == 'commenta' and comment_word) else 60
             d.text((350, y), lab, font=F(BIG, fs), fill=WHITE if dark else INK, anchor='lm')
@@ -1582,3 +1582,31 @@ def drawdown_chart(img, prices, box, prog, dd_label=None, rec_label=None, col=GO
     if dd_label and k > low_i: d.text((X(low_i) + 20, Yp(prices[low_i])), dd_label, font=F(BIG, 54), fill=RED, anchor='lm')
     if rec_label and prog >= 1: d.text((x1, Yp(pk) - 40), rec_label, font=F(COND, 40), fill=GREEN, anchor='rs')
     return img
+
+
+# =====================================================================================
+# 02/12/2026 — VARIARE DI PIÙ (richiesta di Salvatore): nuovo mondo «PROGETTO» (blueprint)
+# + ZONA SICURA TikTok: SAFE_X0..SAFE_X1 (niente di importante oltre x=900, a destra ci sono i pulsanti)
+# =====================================================================================
+SAFE_X0, SAFE_X1, SAFE_Y0, SAFE_Y1 = 110, 900, 220, 1560
+SAFE_CX = (SAFE_X0 + SAFE_X1) // 2
+_BLUE = None
+def blueprint_bg(t=0.0):
+    """mondo PROGETTO (blueprint): blu tecnico con griglia bianca sottile, quadri grandi più chiari, crocini agli incroci
+    e una linea di scansione che scende piano. Per spiegare figure del grafico (doppio minimo, triangoli, canali)
+    come un disegno tecnico: le linee si disegnano in bianco «gesso», gli accenti in oro/verde/rosso."""
+    global _BLUE
+    if _BLUE is None:
+        im = _vgrad((16, 46, 92), (7, 22, 50)); d = ImageDraw.Draw(im)
+        for x in range(0, W, 40): d.line([(x, 0), (x, H)], fill=(30, 66, 118), width=1)
+        for y in range(0, H, 40): d.line([(0, y), (W, y)], fill=(30, 66, 118), width=1)
+        for x in range(0, W, 200): d.line([(x, 0), (x, H)], fill=(52, 96, 156), width=2)
+        for y in range(0, H, 200): d.line([(0, y), (W, y)], fill=(52, 96, 156), width=2)
+        for x in range(0, W, 200):
+            for y in range(0, H, 200): d.line([(x - 8, y), (x + 8, y)], fill=(150, 185, 230), width=2); d.line([(x, y - 8), (x, y + 8)], fill=(150, 185, 230), width=2)
+        d.rectangle((40, 40, W - 40, H - 40), outline=(120, 160, 215), width=3)
+        _BLUE = im
+    img = _BLUE.copy(); y = int((t * 120) % (H + 200)) - 100
+    m = Image.new('L', (W, H), 0); ImageDraw.Draw(m).rectangle((0, y - 40, W, y + 40), fill=60)
+    return Image.composite(Image.new('RGB', (W, H), (90, 150, 230)), img, m.filter(ImageFilter.GaussianBlur(30)))
+CHALK = (236, 242, 250)

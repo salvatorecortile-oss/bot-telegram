@@ -146,6 +146,27 @@ def music_minimal(out, dur, bpm=104, seed=3):
     mix = mix[:int(SR * dur)]; fade = int(SR * 1.5); mix[-fade:] *= np.linspace(1, 0, fade)
     _write(out, mix / (np.max(np.abs(mix)) + 1e-9) * 0.7); return out
 
+def music_deep(out, dur, bpm=120, seed=4):
+    """base DEEP HOUSE morbida (02/12/2026, per variare): cassa dritta in quattro, charleston aperto in levare, battito di mani
+    sul 2 e sul 4, accordi a stacco in levare e basso sincopato. Più luminosa e ritmata della trap: per strategie e lezioni."""
+    beat = 60 / bpm; n = int(SR * (dur + 1)); mix = np.zeros(n); r = random.Random(seed)
+    def add(sig, at, g=1.0):
+        i = int(at * SR); j = min(n, i + len(sig))
+        if i < n: mix[i:j] += g * sig[:j - i]
+    prog = [[-16, -12, -9, -5], [-14, -10, -7, -2], [-17, -13, -10, -5], [-12, -9, -5, -2]]; bar = 4 * beat
+    for b in range(int(dur / bar) + 2):
+        t0 = b * bar; ch = prog[b % 4]; intro = b == 0
+        for k in range(4):
+            if not intro: add(_kick(), t0 + k * beat, 0.75)
+            add(_hat(True), t0 + k * beat + beat / 2, 0.35)
+            if k in (1, 3) and not intro: add(_snare(), t0 + k * beat, 0.3)
+        for k in (0.5, 1.5, 2.75, 3.5):
+            for s in ch: add(_note(_hz(s + 12), beat * 0.35, 'pluck'), t0 + k * beat, 0.09)
+        for s in ch[:3]: add(_note(_hz(s), bar, 'pad'), t0, 0.12)
+        for k, off in enumerate((0, 0.75, 1.5, 2.5, 3.25)): add(_note(_hz(ch[0] - 24 + (12 if k == 3 else 0)), beat * 0.45, 'bass'), t0 + off * beat, 0.42)
+    mix = mix[:int(SR * dur)]; fade = int(SR * 1.5); mix[-fade:] *= np.linspace(1, 0, fade)
+    _write(out, mix / (np.max(np.abs(mix)) + 1e-9) * 0.8); return out
+
 def _write(path, x):
     x = np.clip(x, -1, 1); d = (x * 32767).astype(np.int16)
     with wave.open(path, 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(d.tobytes())
