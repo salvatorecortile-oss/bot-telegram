@@ -1610,3 +1610,72 @@ def blueprint_bg(t=0.0):
     m = Image.new('L', (W, H), 0); ImageDraw.Draw(m).rectangle((0, y - 40, W, y + 40), fill=60)
     return Image.composite(Image.new('RGB', (W, H), (90, 150, 230)), img, m.filter(ImageFilter.GaussianBlur(30)))
 CHALK = (236, 242, 250)
+
+# =====================================================================================
+# STUDIO del 2/12/2026 — riferimento L (spiegone «un solo grafico»: Fair Value Gap).
+# Un unico grafico resta sempre in scena e la camera si sposta sulle parti; titolo in alto a sinistra
+# che si costruisce riga per riga con le parole chiave colorate; zona tratteggiata luminosa; pillole al neon;
+# finale riassuntivo «X → Y»; ultimo fotogramma uguale al primo (loop: invoglia a riguardare).
+# =====================================================================================
+def headline_build(img, segs, t, x0=SAFE_X0, y0=250, size=58, maxw=SAFE_X1 - SAFE_X0, base=WHITE, dark=True):
+    """titolo in alto a SINISTRA che si costruisce con la voce (rif. L): segs = [(testo, t0, colore o None), ...].
+    Ogni pezzo compare sulla sua parola (scivola su da 20 px e si accende); va a capo da solo dentro la zona sicura.
+    Sopra c'è una lineetta oro corta (la «firma» della rubrica)."""
+    d = ImageDraw.Draw(img); f = F(BIG, size); x, y = x0, y0; lh = size * 1.12
+    d.line([(x0, y0 - size - 8), (x0 + 120, y0 - size - 8)], fill=GOLD, width=5)
+    for s, t0, col in segs:
+        for w in s.upper().split():
+            ww = d.textlength(w + ' ', font=f)
+            if x + ww - d.textlength(' ', font=f) > x0 + maxw: x = x0; y += lh
+            a = ease((t - t0) / 0.3)
+            if a > 0:
+                c = col or base; c = c if a >= 1 else fade(c, a, (8, 12, 26) if dark else (240, 240, 236))
+                d.text((x, y + 20 * (1 - a)), w, font=f, fill=c, anchor='ls')
+            x += ww
+    return img
+
+def hatched_zone(img, box, prog, col=(110, 160, 255), label=None, glow=True):
+    """zona sul grafico (rif. L): rettangolo trasparente con righe oblique, bordi tratteggiati e alone,
+    che si apre da sinistra (prog 0..1). label: pillolina dentro la zona (es. 'FVG', 'ZONA')."""
+    a = ease(prog)
+    if a <= 0: return img
+    x0, y0, x1, y1 = box; xe = x0 + (x1 - x0) * a
+    lay = Image.new('RGBA', (W, H), (0, 0, 0, 0)); ld = ImageDraw.Draw(lay)
+    ld.rectangle((x0, y0, xe, y1), fill=col + (55,))
+    for k in range(int(x0) - int(y1 - y0), int(xe), 18): ld.line([(max(k, x0), y1 - max(0, x0 - k)), (min(k + (y1 - y0), xe), y0 + max(0, k + (y1 - y0) - xe))], fill=col + (70,), width=2)
+    if glow: img = Image.composite(Image.new('RGB', (W, H), col), img, Image.new('L', (W, H), 0).point(lambda v: v))
+    img = img.convert('RGBA'); img.alpha_composite(lay); img = img.convert('RGB'); d = ImageDraw.Draw(img)
+    for yy in (y0, y1):
+        for xx in range(int(x0), int(xe), 22): d.line([(xx, yy), (min(xx + 12, xe), yy)], fill=col, width=3)
+    if label and a >= 1: pill(d, label, ((x0 + x1) / 2, (y0 + y1) / 2), col, 30)
+    return img
+
+def pill(d, s, xy, col=(150, 110, 255), size=34, filled=False):
+    """pillola al neon con solo il bordo (rif. L: «IMPULSO», «FORTE», «CONFERMA»): etichetta leggera sul grafico."""
+    f = F(COND, size); tw = d.textlength(s, font=f); x, y = xy; h = size * 0.75
+    d.rounded_rectangle((x - tw / 2 - 20, y - h, x + tw / 2 + 20, y + h), radius=int(h), fill=tuple(int(v * 0.25) for v in col) if not filled else col, outline=col, width=3)
+    d.text((x, y), s, font=f, fill=WHITE if not filled else DARK, anchor='mm')
+
+def summary_arrows(img, rows, t, y0=760, gap=150):
+    """riepilogo finale a schede (rif. L): rows = [('GAP', 'DOVE GUARDARE', t0, colore), ...]: ogni riga
+    'A → B' entra sulla sua parola. Perfetto per chiudere uno spiegone con la regola in 2 righe."""
+    d = ImageDraw.Draw(img)
+    for i, (a_, b_, t0, col) in enumerate(rows):
+        p = ease((t - t0) / 0.4)
+        if p <= 0: continue
+        y = y0 + i * gap; x0 = SAFE_X0 + 40 * (1 - p); x1 = SAFE_X1 - 20
+        d.rounded_rectangle((x0, y - 55, x1, y + 55), radius=18, fill=tuple(int(v * 0.15) for v in col), outline=col, width=3)
+        d.text((x0 + 30, y), a_, font=F(BIG, 54), fill=WHITE, anchor='lm')
+        aw = d.textlength(a_, font=F(BIG, 54)); arrow(d, x0 + 60 + aw, y, x0 + 150 + aw, y, ease((t - t0 - 0.2) / 0.3), col, 5, 7)
+        if t > t0 + 0.35: d.text((x0 + 180 + aw, y), b_, font=F(BIG, 54), fill=col, anchor='lm')
+    return img
+
+def zoom_to(img, box, prog, out_size=(W, H)):
+    """camera che si avvicina a una parte dello stesso grafico (rif. L: un solo grafico per tutto il video):
+    box = rettangolo da inquadrare; prog 0 = inquadratura intera, 1 = box a tutto schermo (proporzioni mantenute)."""
+    a = ease(prog)
+    if a <= 0: return img
+    x0, y0, x1, y1 = box; cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    s = max((x1 - x0) / W, (y1 - y0) / H); bw, bh = W * s, H * s
+    fx0 = 0 + (cx - bw / 2 - 0) * a; fy0 = 0 + (cy - bh / 2) * a; fw = W + (bw - W) * a; fh = H + (bh - H) * a
+    return img.crop((int(fx0), int(fy0), int(fx0 + fw), int(fy0 + fh))).resize(out_size, Image.LANCZOS)

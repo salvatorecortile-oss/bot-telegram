@@ -252,3 +252,16 @@ La lezione più utile: **spiegare un livello con un oggetto** (asse, diga, molla
 | `drawdown_chart(img, prezzi, box, prog, '-50%', 'RECUPERO: 7 ANNI')` | linea del prezzo con area rossa del calo dal massimo e risalita | rischio, drawdown, storia dei crolli | riser, ding al recupero |
 
 Altre idee annotate: palloncino ORO tenuto giù dai pesi (dollaro, rendimenti); calamita per una correlazione (Nasdaq); due palline legate che si staccano (correlazione rotta, timbro NO); saracinesca del mercato che chiude/riapre nel weekend; anno gigante sopra il grafico di un crollo; colonne di spunte per confrontare periodi; riepilogo finale a tessere («5 giorni · 5 allarmi»).
+
+### Studio del 2/12/2026 (riferimento L: spiegone «un solo grafico» sul Fair Value Gap)
+La lezione più utile: **un unico grafico resta in scena per tutto il video** e la camera si sposta sulle parti che la voce nomina (invece di cambiare scena a ogni frase). Ideale per strategie e figure (FVG, doppio minimo, Fibonacci). Ricordare la ZONA SICURA (x 110-900).
+
+| Funzione | Cosa fa | Quando usarla | Suoni consigliati |
+|---|---|---|---|
+| `headline_build(img, [(testo, t0, colore), ...], t)` | titolo in maiuscolo in alto a sinistra che si costruisce con la voce, parola chiave colorata, lineetta oro sopra | spiegoni su un solo grafico (insieme ai sottotitoli, non al loro posto) | tick leggero a ogni pezzo |
+| `hatched_zone(img, box, prog, col, 'ZONA')` | zona trasparente con righe oblique, bordi tratteggiati ed etichetta | FVG, zona di Fibonacci, zona di domanda/offerta | swoosh_up all'apertura |
+| `pill(d, 'IMPULSO', xy, col)` | pillola al neon solo bordo | etichette leggere su candele e livelli (FORTE, CONFERMA) | pop_hi |
+| `summary_arrows(img, [('ZONA','DOVE GUARDARE',t0,col), ...], t)` | riepilogo finale a schede «A → B» | chiusura di uno spiegone: la regola in 2 righe | swipe + ding |
+| `zoom_to(img, box, prog)` | la camera si avvicina a una parte dello stesso grafico | per «guarda queste tre candele», «qui c'è la zona» | whoosh corto |
+
+Altre idee annotate: due finali alternativi sullo stesso grafico (rispetta la zona e riparte in verde «CONFERMA» / la attraversa in rosso «LA ZONA NON VALE PIÙ»); linee «MAX 1» e «MIN 3» con un «?» che misura il vuoto; finale che torna al primo fotogramma (loop) prima della nostra chiusura fissa.
