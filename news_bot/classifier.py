@@ -284,82 +284,56 @@ def similar_story(words_a, words_b):
 
 # =====================================================================
 #  ARGOMENTI DELLE ULTIM'ORA (dicembre 2026)
-#  Il bot pubblica SOLO notizie su questi argomenti. Tutto il resto
-#  (geopolitica generale, politica estera, cronaca...) viene scartato.
-#  La geopolitica passa solo se parla di petrolio od oro.
+#  Il bot pubblica SOLO notizie su oro (XAU), petrolio e dollaro (DXY).
+#  Tutto il resto viene scartato; Fed, Trump o geopolitica passano solo se
+#  il titolo parla anche di oro, petrolio o dollaro.
 # =====================================================================
 
-_GOLD = re.compile(r"(?<![\w-])(gold|xau|xauusd|bullion|precious metals?)(?![\w-])")
-_GOLD_FALSE = re.compile(r"gold (coast|medal|card|cup|standard bearer)|olympic|golden")
-_DOLLAR = re.compile(
-    r"(?<![\w-])(dollar index|dxy|greenback|u\.?s\.? dollar|dollar|treasury yields?|"
-    r"treasuries|10-year yield|bond yields?)(?![\w-])"
+_GOLD = re.compile(r"(?<![\w-])(gold|xau|xauusd|xau/usd|bullion|precious metals?)(?![\w-])")
+# "oro" che non è il prezzo dell'oro: Gold Coast, medaglie, minatori e azioni aurifere...
+_GOLD_FALSE = re.compile(
+    r"gold (coast|medal|card|cup|rush|standard bearer)|olympic|golden|"
+    r"gold (miners?|mining|mine|stocks?|shares|producers?|explorer)|"
+    r"(miners?|mining|mine) .*gold|gold.* (miners?|mining stocks?)"
 )
-_DOLLAR_FALSE = re.compile(r"dollar (tree|general|store|shave)|(million|billion|trillion)[- ]dollar")
+# Parole che indicano sicuramente il prezzo dell'oro (valgono anche se si parla di minatori).
+_GOLD_PRICE = re.compile(r"bullion|\bxau|spot gold|gold prices?|gold futures|gold (hits|tops) (record|\$)")
+_DOLLAR = re.compile(
+    r"(?<![\w-])(dollar index|dxy|greenback|u\.?s\.? dollar|dollar)(?![\w-])"
+)
+# "dollar" che non è l'indice del dollaro: negozi, cifre, criptovalute...
+_DOLLAR_FALSE = re.compile(
+    r"dollar (tree|general|store|shave)|(million|billion|trillion)[- ]dollar|"
+    r"bitcoin|crypto|ether(eum)?|stablecoins?|tether|solana|\bxrp\b|"
+    r"australian dollar|canadian dollar|new zealand dollar|hong kong dollar|taiwan dollar|singapore dollar"
+)
 _OIL = re.compile(
     r"(?<![\w-])(oil|crude|brent|wti|opec\+?|tankers?|hormuz|refiner(y|ies)|"
-    r"oil fields?|pipeline|petroleum)(?![\w-])"
+    r"oil fields?|petroleum)(?![\w-])"
 )
-_OIL_FALSE = re.compile(r"olive oil|palm oil|cooking oil|oil painting|essential oil")
-_TRUMP = re.compile(r"(?<![\w-])trump")
-_TRUMP_ECONOMY = re.compile(
-    r"(?<![\w-])(tariffs?|trade|fed|federal reserve|powell|rates?|economy|economic|"
-    r"tax(es)?|stocks?|markets?|wall street|dollar|oil|gold|sanctions?|deal|"
-    r"inflation|recession|debt|budget|treasury|china|crypto|bitcoin|opec|"
-    r"imports?|exports?|jobs|manufacturing)(?![\w-])"
-)
-_FED_DATA = re.compile(
-    r"(?<![\w-])(fed|federal reserve|fomc|powell|us cpi|u\.s\. cpi|cpi|consumer prices?|"
-    r"nonfarm payrolls|payrolls|jobs report|unemployment rate|pce|us gdp|u\.s\. gdp|"
-    r"gdp|retail sales|jobless claims|rate cut|rate hike|interest rates?)(?![\w-])"
-)
-# Dazi e guerra commerciale con USA/Cina (fanno parte della politica economica di Trump).
-_TRADE_WAR = re.compile(
-    r"(?<![\w-])(tariffs?|trade war|trade deal|export controls?)(?![\w-]).*"
-    r"(?<![\w-])(us|u\.s\.|usa|united states|american|china|chinese|beijing)(?![\w-])"
-    r"|(?<![\w-])(us|u\.s\.|usa|united states|american|china|chinese|beijing)(?![\w-]).*"
-    r"(?<![\w-])(tariffs?|trade war|trade deal|export controls?)(?![\w-])"
-)
-_US = re.compile(r"(?<![\w-])(us|u\.s\.|usa|united states|american|america|fed|federal reserve|powell|fomc)(?![\w-])")
-_MARKETS = re.compile(
-    r"(?<![\w-])(wall street|s&p 500|s&p|nasdaq|dow jones|dow|stocks|equities|vix)(?![\w-]).*"
-    r"(?<![\w-])(plunges?|plummets?|tumbles?|crash(es)?|sell-?off|rout|slumps?|"
-    r"record highs?|all-time highs?|soars?|surges?|biggest)(?![\w-])"
-    r"|bank (run|collapse|failure)|banking crisis|market crash|flash crash"
-)
+_OIL_FALSE = re.compile(r"olive oil|palm oil|cooking oil|oil painting|essential oil|oil spill")
 
 TOPIC_LABELS = {
     "oro": "🥇 Oro",
     "petrolio": "🛢️ Petrolio",
     "dollaro": "💵 Dollaro",
-    "fed": "🏦 Fed e dati USA",
-    "trump": "🇺🇸 Trump e dazi",
-    "mercati": "📈 Mercati",
 }
-# Bonus di importanza per argomento (oro, petrolio e dollaro sono la priorità).
-TOPIC_BONUS = {"oro": 15, "petrolio": 15, "dollaro": 15, "fed": 10, "trump": 10, "mercati": 10}
+TOPIC_BONUS = {"oro": 15, "petrolio": 15, "dollaro": 15}
 
 
 def topic(title):
     """
-    Argomento della notizia per le ULTIM'ORA, oppure None se non interessa.
-    Ordine: oro, petrolio, dollaro, Fed/dati USA, Trump (solo economia), mercati.
+    Argomento della notizia per le ULTIM'ORA: 'oro', 'petrolio', 'dollaro',
+    oppure None (notizia scartata). Nient'altro: Fed, Trump, Borse, geopolitica
+    passano solo se parlano anche di oro, petrolio o dollaro.
     """
     lower = title.lower()
-    if _GOLD.search(lower) and not _GOLD_FALSE.search(lower):
+    if _GOLD.search(lower) and (_GOLD_PRICE.search(lower) or not _GOLD_FALSE.search(lower)):
         return "oro"
     if _OIL.search(lower) and not _OIL_FALSE.search(lower):
         return "petrolio"
     if _DOLLAR.search(lower) and not _DOLLAR_FALSE.search(lower):
         return "dollaro"
-    if _FED_DATA.search(lower) and _US.search(lower):
-        return "fed"
-    if _TRUMP.search(lower) and _TRUMP_ECONOMY.search(lower):
-        return "trump"
-    if _TRADE_WAR.search(lower):
-        return "trump"
-    if _MARKETS.search(lower):
-        return "mercati"
     return None
 
 
@@ -407,7 +381,7 @@ def effective_level(title):
         return "info"
     level = classify(title)
     tp = topic(title)
-    extra = "high" if tp == "mercati" else market_move_level(title, tp)
+    extra = market_move_level(title, tp)
     if extra and _LEVEL_ORDER.index(extra) > _LEVEL_ORDER.index(level):
         return extra
     return level

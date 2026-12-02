@@ -38,17 +38,15 @@ FEEDS = [
     {"name": "Reuters Gold", "tier": 1, "category": "oro",
      "url": google_news("site:reuters.com gold when:1d")},
 
-    # ---------- MACRO / BANCHE CENTRALI ----------
-    {"name": "Federal Reserve", "tier": 1, "category": "macro",
-     "url": "https://www.federalreserve.gov/feeds/press_all.xml"},
-    {"name": "Economic Data", "tier": 2, "category": "macro",
-     "url": google_news('(CPI OR inflation OR GDP OR "jobs report" OR "nonfarm payrolls" OR PMI) when:1d')},
-    {"name": "Trade & Tariffs", "tier": 2, "category": "macro",
-     "url": google_news('(tariff OR "trade war" OR sanctions) when:1d')},
+    # ---------- PETROLIO E DOLLARO ----------
+    {"name": "Reuters Oil", "tier": 1, "category": "petrolio",
+     "url": google_news("site:reuters.com (oil OR crude OR OPEC) when:1d")},
+    {"name": "Reuters Dollar", "tier": 1, "category": "dollaro",
+     "url": google_news("site:reuters.com (dollar OR DXY) when:1d")},
+
+    # ---------- MERCATI (il filtro tiene solo oro, petrolio e dollaro) ----------
     {"name": "Dollar Watch", "tier": 2, "category": "macro",
      "url": google_news('("dollar index" OR DXY OR "US dollar") when:1d')},
-    {"name": "Treasury Watch", "tier": 2, "category": "macro",
-     "url": google_news('("Treasury yields" OR "10-year yield" OR "bond market") when:1d')},
     {"name": "Reuters Business", "tier": 1, "category": "macro",
      "url": google_news("site:reuters.com business markets when:1d")},
     {"name": "CNBC", "tier": 2, "category": "macro",
@@ -64,11 +62,6 @@ FEEDS = [
     {"name": "AP News", "tier": 1, "category": "geopolitica",
      "url": google_news("site:apnews.com when:1d")},
 
-    # ---------- TRUMP (economia e mercati) ----------
-    {"name": "Trump Economy", "tier": 2, "category": "trump",
-     "url": google_news('Trump (tariffs OR Fed OR Powell OR economy OR trade OR oil OR dollar OR stocks) when:1d')},
-    {"name": "Wall Street", "tier": 2, "category": "mercati",
-     "url": google_news('("Wall Street" OR "S&P 500" OR Nasdaq OR "Dow Jones") (plunge OR tumble OR record OR surge OR selloff) when:1d')},
 
     # ---------- MONDO ----------
     {"name": "BBC World", "tier": 2, "category": "mondo",

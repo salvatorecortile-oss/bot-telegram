@@ -38,24 +38,27 @@ def test_classifier():
 
 
 def test_topics():
-    """Dicembre 2026: solo oro, petrolio, dollaro, Fed/dati USA, Trump (economia), Borse."""
+    """Dicembre 2026: SOLO oro (XAU), petrolio e dollaro (DXY)."""
     t = classifier.topic
     assert t("Gold jumps 2% as Fed signals cuts") == "oro"
+    assert t("Gold miners rally as bullion hits record") == "oro"
     assert t("Oil surges 6% after attack on Saudi refinery") == "petrolio"
-    assert t("Houthis attack oil tankers in the Red Sea") == "petrolio", "geopolitica con petrolio: sì"
+    assert t("Houthis attack oil tankers in the Red Sea") == "petrolio"
     assert t("Dollar index hits 3-month high after strong jobs data") == "dollaro"
-    assert t("Fed holds rates steady, Powell signals cuts later this year") == "fed"
-    assert t("Trump announces 25% tariffs on EU imports") == "trump"
-    assert t("China announces new tariffs on US goods") == "trump"
-    assert t("Wall Street plunges as tech stocks tumble") == "mercati"
-    # Da scartare
+    assert t("Fed cuts rates by 50bp; dollar slides, gold jumps") == "oro"
+    # 2 dicembre: notizie arrivate nel canale che NON dovevano partire
+    assert t("Commodity stocks lift FTSE 100 to record high") is None
+    assert t("Bitcoin slides below $80,000 as dollar strengthens") is None
+    assert t("Canada takes Trump's new tariff threat seriously, negotiator says") is None
+    # Altri esclusi
+    assert t("Fed holds rates steady, Powell signals cuts") is None, "Fed senza oro/dollaro: no"
+    assert t("Wall Street plunges as tech stocks tumble") is None
     assert t("Lebanon arrests Syrian general") is None
-    assert t("Iran launches missiles at US base in Iraq") is None, "geopolitica senza petrolio/oro: no"
-    assert t("Trump attends rally in Ohio") is None, "Trump senza economia: no"
-    assert t("Canada election results") is None
+    assert t("Iran launches missiles at US base in Iraq") is None
+    assert t("Australian dollar falls after RBA decision") is None
+    assert t("Gold miners rally on strong earnings") is None
     assert t("Dollar Tree shares fall") is None
     assert t("Gold Coast tourism booms") is None
-    assert t("Ghana inflation accelerates for second month") is None
 
 
 def test_real_headlines():
@@ -65,24 +68,20 @@ def test_real_headlines():
         return classifier.base_score(title, tier) + classifier.confirm_bonus(sources)
 
     instant = [
-        ("Fed cuts rates by 50 basis points in surprise move", 1, 1),
-        ("Fed holds rates steady, Powell signals cuts later this year", 1, 1),
-        ("US CPI rises 0.4% in September, above expectations", 1, 1),
         ("Gold hits record high above $4,500 as Iran tensions escalate", 2, 1),
         ("Gold jumps 2% as dollar slides", 1, 1),
         ("Gold jumps 2% as dollar slides", 2, 2),
+        ("Fed cuts rates by 50bp; dollar slides, gold jumps", 1, 1),
         ("Oil surges 6% after attack on Saudi refinery", 2, 1),
         ("OPEC+ agrees to cut output by 1 million barrels a day", 1, 1),
         ("Dollar index hits 3-month high after strong jobs data", 1, 1),
-        ("Trump announces 25% tariffs on EU imports", 1, 1),
-        ("Wall Street plunges as tech stocks tumble", 1, 1),
     ]
     for title, tier, sources in instant:
         assert score(title, tier, sources) >= config.INSTANT_THRESHOLD, title
     not_instant = [
         ("Gold steady ahead of Fed minutes", 2, 3),               # oro senza movimento
         ("Gold price prediction for next week", 3, 2),
-        ("Fed minutes could detail rate-hike decision, policy path", 2, 2),
+        ("Dollar edges higher in quiet trade", 2, 2),             # dollaro senza movimento vero
         ("Gold jumps 2% as dollar slides", 3, 1),                # fonte minore da sola
     ]
     for title, tier, sources in not_instant:

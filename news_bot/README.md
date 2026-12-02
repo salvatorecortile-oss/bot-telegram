@@ -3,8 +3,7 @@
 Bot **solo notizie**: niente MT5, niente trade.
 Pubblica nel canale Community, con il tuo account Telegram (Telethon, **non** BotFather):
 
-- 🚨 **ULTIM'ORA** appena escono, solo su **oro, petrolio, dollaro (DXY), Fed e dati USA,
-  Trump (solo economia e mercati) e Borse**; la geopolitica solo se parla di petrolio od oro;
+- 🚨 **ULTIM'ORA** appena escono, **solo su oro (XAU), petrolio e dollaro (DXY)** e solo se importanti;
 - ☀️ **dal lunedì al venerdì alle 6:00** il buongiorno (saluto, data, frase del giorno, "Buon trading");
 - 📅 **ogni lunedì alle 10:00** il calendario economico USA della settimana.
 
@@ -33,18 +32,17 @@ Le fonti sono in `feeds.py`, divise in 4 categorie: 🥇 Oro · 🏦 Macro · �
 
 ## Come sceglie le notizie importanti
 
-**1. Argomento** (`classifier.topic()`): la notizia deve parlare di
+**1. Argomento** (`classifier.topic()`): solo tre.
 
 | Argomento | Esempi |
 |---|---|
-| 🥇 Oro | oro a record, oro +2%, banche centrali che comprano oro |
+| 🥇 Oro (XAU) | oro a record, oro +2%, prezzo dell'oro che crolla |
 | 🛢️ Petrolio | petrolio +3%, decisioni OPEC+, attacchi a petroliere/raffinerie, Hormuz |
-| 💵 Dollaro | DXY ai massimi/minimi, rendimenti dei Treasury |
-| 🏦 Fed e dati USA | decisione sui tassi, Powell, CPI, payrolls, PCE, PIL |
-| 🇺🇸 Trump e dazi | dazi, Fed, economia, accordi commerciali (non la politica interna) |
-| 📈 Mercati | Wall Street che crolla o fa record, crisi bancarie |
+| 💵 Dollaro (DXY) | indice del dollaro ai massimi/minimi, dollaro che sale o scende forte |
 
-Tutto il resto (geopolitica senza petrolio/oro, politica di altri paesi, cronaca) viene scartato.
+Tutto il resto viene scartato (Borse, Bitcoin, dazi, politica, geopolitica). Fed, Trump o guerre
+passano solo se il titolo parla anche di oro, petrolio o dollaro.
+Esclusi anche: azioni di minatori d'oro, dollaro australiano/canadese, Bitcoin contro dollaro.
 
 **2. Importanza**: per oro, petrolio e dollaro conta il **movimento** (es. oro ≥ 1,5%,
 petrolio ≥ 3%, dollaro ≥ 0,8%, nuovi massimi/minimi, parole come "vola", "crolla").
