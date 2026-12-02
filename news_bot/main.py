@@ -11,6 +11,7 @@ Nessun collegamento a MT5, nessun trade.
 """
 import asyncio
 import logging
+import sys
 import time
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -35,6 +36,29 @@ logging.basicConfig(
 log = logging.getLogger("news_bot")
 
 TZ = ZoneInfo(config.TIMEZONE)
+
+
+def disable_windows_quick_edit():
+    """
+    Su Windows, cliccando nella finestra del Prompt dei comandi si entra in
+    "Modifica rapida" (titolo "Seleziona") e il programma si BLOCCA finché non
+    si preme un tasto. Qui la disattiviamo solo per questa finestra, così il
+    bot non si ferma più se qualcuno clicca o copia il log.
+    """
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+        kernel32 = ctypes.windll.kernel32
+        handle = kernel32.GetStdHandle(-10)          # input della console
+        mode = ctypes.c_uint32()
+        if kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
+            ENABLE_QUICK_EDIT_MODE = 0x0040
+            ENABLE_EXTENDED_FLAGS = 0x0080
+            kernel32.SetConsoleMode(handle, (mode.value & ~ENABLE_QUICK_EDIT_MODE) | ENABLE_EXTENDED_FLAGS)
+            log.info("Modifica rapida della finestra disattivata (cliccare non blocca più il bot).")
+    except Exception:
+        log.warning("Non riesco a disattivare la Modifica rapida della finestra.")
 
 
 def in_quiet_hours(now):
@@ -150,6 +174,12 @@ class NewsBot:
         self.storage.mark_sent(best["story_id"], time.time())
         log.info("Inviata (score %d): %s", best["score"], best["title"])
 
+    async def heartbeat_loop(self):
+        """Una riga all'ora nel log: se mancano, il bot era fermo o il PC spento."""
+        while True:
+            await asyncio.sleep(3600)
+            log.info("Bot attivo.")
+
     async def news_loop(self):
         while True:
             try:
@@ -242,13 +272,14 @@ class NewsBot:
         else:
             log.info("DEEPL_API_KEY non impostata: traduzione con Google Translate gratuito.")
 
-        loops = [self.news_loop(), self.morning_loop()]
+        loops = [self.news_loop(), self.morning_loop(), self.heartbeat_loop()]
         if config.WEEKLY_ENABLED:
             loops.append(self.weekly_loop())
         await asyncio.gather(*loops)
 
 
 if __name__ == "__main__":
+    disable_windows_quick_edit()
     try:
         asyncio.run(NewsBot().run())
     except KeyboardInterrupt:
