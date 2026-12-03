@@ -240,6 +240,9 @@ async def follower_mirror():
     main.MT5_READY = True
     main.MIRROR_MANUAL = True
     T = __import__("test_parser")
+    # Copia che prima leggeva il file di un ALTRO principale (punto di lettura vecchio e alto):
+    # deve leggere comunque il file nuovo dall'inizio
+    db.set_setting("sync_last_id", 999)
     mt5.bid, mt5.ask = 4100.40, 4100.70
     await main.source_message_handler(F.event(F.msg(40, T.ENTRA_53_SELL)))
     p40 = mt5.positions[db.get_signal(40)["position_ticket"]]
@@ -263,6 +266,15 @@ async def follower_mirror():
     await main.apply_mirror_event({"id": 0, "source_message_id": 777, "kind": "MIRROR_OPEN", "value": None,
                                    "data": {"direction": "BUY", "volume": 0.01, "sl": 0, "tp": 0, "at": 1.0}})
     assert len(mt5.positions) == n and "777" not in json.loads(db.get_setting("mirror_map"))
+    # Evento riletto (es. dopo un riavvio): la chiusura parziale non viene rifatta
+    await main.apply_mirror_event({"id": 0, "source_message_id": 40, "kind": "PARTIAL", "value": 0.01,
+                                   "data": {"left": 0.01}})
+    assert p40.volume == 0.01, p40.volume
+    # File ricreato (punto di lettura oltre l'ultimo evento): si riparte da 0
+    import sync
+    db.set_setting("sync_last_id:" + os.path.normcase(os.path.abspath(sync.SYNC_FILE)), 10 ** 6)
+    await _pass(main.sync_follower_loop, 2.5)
+    assert p40.volume == 0.01 and len(json.loads(db.get_setting("mirror_map"))) == 1
     print("OK - copia: operazione manuale del principale aperta identica (lotto, SL, TP), parziale e chiusura copiate.")
 
 

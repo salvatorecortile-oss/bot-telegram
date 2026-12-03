@@ -74,6 +74,13 @@ def events_by_source():
     return out
 
 
+def max_id():
+    """Ultimo numero di evento scritto nel file (0 se vuoto)."""
+    with _connect() as conn:
+        row = conn.execute("SELECT MAX(id) AS m FROM sync_events").fetchone()
+        return int(row["m"] or 0)
+
+
 def read_after(last_id):
     with _connect() as conn:
         rows = conn.execute(

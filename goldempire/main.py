@@ -19,6 +19,7 @@ Avvio:  python main.py
 import asyncio
 from types import SimpleNamespace
 import json
+import os
 import re
 import logging
 import sys
@@ -1309,7 +1310,8 @@ async def master_mirror_once():
             changed = True
             continue
         if now["volume"] < old["volume"] - 1e-6:
-            sync.publish(ticket, "MIRROR_PARTIAL", value=round(old["volume"] - now["volume"], 2))
+            sync.publish(ticket, "MIRROR_PARTIAL", value=round(old["volume"] - now["volume"], 2),
+                         data={"left": now["volume"]})
             logger.info("🪞 Chiusura parziale manuale %s: %.2f lotti -> copiata", ticket, old["volume"] - now["volume"])
         if abs(now["sl"] - old["sl"]) > 1e-6 or abs(now["tp"] - old["tp"]) > 1e-6:
             sync.publish(ticket, "MIRROR_SLTP", data={"sl": now["sl"], "tp": now["tp"]})
@@ -1336,7 +1338,7 @@ async def master_mirror_once():
             continue
         if float(p.volume) < float(row["volume"]) - 1e-6:
             closed_volume = round(float(row["volume"]) - float(p.volume), 2)
-            sync.publish(row["source_message_id"], "PARTIAL", value=closed_volume)
+            sync.publish(row["source_message_id"], "PARTIAL", value=closed_volume, data={"left": float(p.volume)})
             db.update_volume(row["source_message_id"], float(p.volume))
             logger.info("🪞 Chiusura parziale SIGNAL %s %s: %.2f lotti -> copiata",
                         row["signal_no"], row["direction"], closed_volume)
@@ -1356,6 +1358,17 @@ async def master_mirror_loop():
         await asyncio.sleep(2)
 
 
+async def _partial_amount(ticket, event):
+    """Lotti da chiudere per restare con lo stesso lotto rimasto sul principale."""
+    left = (event.get("data") or {}).get("left")
+    if left is None:
+        return float(event["value"] or 0)
+    for p in await asyncio.to_thread(mt5x.get_symbol_positions):
+        if int(p.ticket) == int(ticket):
+            return round(float(p.volume) - float(left), 2)
+    return 0.0
+
+
 async def apply_mirror_event(event):
     """Copia: fa sulla sua operazione identica quello che il principale ha fatto a mano."""
     kind, data = event["kind"], event.get("data") or {}
@@ -1367,7 +1380,10 @@ async def apply_mirror_event(event):
         mt5x.register_ticket(ticket)
         if not await asyncio.to_thread(mt5x.is_position_open, ticket):
             return
-        await asyncio.to_thread(mt5x.close_position, ticket, float(event["value"] or 0))
+        to_close = await _partial_amount(ticket, event)
+        if to_close <= 0:
+            return  # gia' allineata (es. evento riletto)
+        await asyncio.to_thread(mt5x.close_position, ticket, to_close)
         left = await asyncio.to_thread(mt5x.get_symbol_positions)
         for p in left:
             if int(p.ticket) == ticket:
@@ -1405,7 +1421,10 @@ async def apply_mirror_event(event):
         sl, tp = await asyncio.to_thread(mt5x.set_levels, ticket, float(data.get("sl") or 0), float(data.get("tp") or 0))
         logger.info("🔁 ALLINEATO: operazione manuale %s -> SL %.2f TP %.2f", ticket, sl, tp)
     elif kind == "MIRROR_PARTIAL":
-        await asyncio.to_thread(mt5x.close_position, ticket, float(event["value"] or 0))
+        to_close = await _partial_amount(ticket, event)
+        if to_close <= 0:
+            return
+        await asyncio.to_thread(mt5x.close_position, ticket, to_close)
         logger.info("🔁 ALLINEATO: operazione manuale %s chiusura parziale di %.2f lotti", ticket, float(event["value"] or 0))
     elif kind == "MIRROR_CLOSE":
         price = await asyncio.to_thread(mt5x.close_position, ticket)
@@ -1419,14 +1438,20 @@ async def sync_follower_loop():
     while True:
         try:
             if TRADING_ENABLED and MT5_READY and BOT_STATE != "STOPPED":
-                last_id = int(db.get_setting("sync_last_id", "0"))
+                # Il punto di lettura e' legato al file: se il principale cambia (nuovo
+                # SYNC_FILE, che riparte da 1) la copia rilegge il file nuovo dall'inizio.
+                key = "sync_last_id:" + os.path.normcase(os.path.abspath(sync.SYNC_FILE))
+                last_id = int(db.get_setting(key, "0"))
+                if last_id and last_id > await asyncio.to_thread(sync.max_id):
+                    logger.warning("⚠️ File di allineamento ricreato: rileggo dall'inizio.")
+                    last_id = 0
                 for event in await asyncio.to_thread(sync.read_after, last_id):
                     try:
                         await apply_sync_event(event)
                     except Exception:
                         logger.exception("❌ ERRORE ALLINEAMENTO (%s su #%s)",
                                          event["kind"], event["source_message_id"])
-                    db.set_setting("sync_last_id", event["id"])
+                    db.set_setting(key, event["id"])
                 for source_id, data in _pending_adopts().items():
                     await follow_master_adoption(int(source_id), data, retry=True)
         except asyncio.CancelledError:
