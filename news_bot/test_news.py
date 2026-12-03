@@ -108,6 +108,8 @@ def test_december_3_examples():
         ("Gold resists 5% US Treasury yields as soft ADP data lifts gold price", "FXStreet"),
         ("Gold dips after rally as focus shifts to US jobs report", "Reuters"),
         ("Oil rises 1% as traders weigh supply", "Reuters"),
+        # 3 dicembre: articolo "di colore" con Hormuz nel titolo
+        ("From Hormuz to Huang: the most mispronounced words of a difficult year", "Reuters"),
     ]
     for title, source in bad:
         assert score(title, source) < config.INSTANT_THRESHOLD, title

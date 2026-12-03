@@ -106,6 +106,9 @@ EXCLUSIONS = [
     "earnings call", "transcript", "quarterly results", "dies at", "obituary",
     "live updates", "explained", "explainer", "as it happened",
     "in memory", "anniversary", "memorial", "commemorat",
+    # articoli "di colore" e di fine anno
+    "mispronounc", "year in review", "in pictures", "in photos", "the year in",
+    "words of the year", "best of 20", "look back", "looking back",
 ]
 
 # Live blog (es. "... – Europe live"): non sono notizie singole.
@@ -372,7 +375,11 @@ _NEW_EXTREME = re.compile(
 _OPEC_DECISION = re.compile(r"opec\+?.*(cut|cuts|hike|raise|raises|increase|boost|output|production|quota)")
 # Attacchi o chiusure che toccano il petrolio (Hormuz, giacimenti, raffinerie, petroliere).
 _OIL_SHOCK = re.compile(
-    r"hormuz|(attack|attacks|attacked|strike|strikes|struck|drone|missile|blast|explosion|fire|seiz)\w*"
+    # Hormuz conta solo se succede qualcosa lì (chiusura, scontri, attacchi, navi bloccate...)
+    r"hormuz.*(clos|block|shut|attack|clash|seiz|tanker|ship|vessel|mine|strike|threat|disrupt|"
+    r"traffic|escalat|fight|navy|missile|drone)"
+    r"|(clos|block|shut|attack|clash|seiz|mine|strike|threat|disrupt|escalat|fight|missile|drone)\w*.*hormuz"
+    r"|(attack|attacks|attacked|strike|strikes|struck|drone|missile|blast|explosion|fire|seiz)\w*"
     r".*(refiner|oil ?field|gas ?field|pipeline|tanker|terminal|facility|facilities|south pars|abqaiq)"
 )
 # Soglie: sotto non è un movimento importante; sopra il "massimo" non è un movimento
