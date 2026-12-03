@@ -206,10 +206,11 @@ PUBLISHER_TIERS = {
     "the wall street journal": 2, "wall street journal": 2, "wsj": 2,
     "the new york times": 2, "new york times": 2, "the washington post": 2,
     "the guardian": 2, "al jazeera": 2, "nikkei asia": 2, "the economist": 2,
-    "politico": 2, "axios": 2, "marketwatch": 2, "kitco": 2, "kitco news": 2,
+    "politico": 2, "axios": 2, "marketwatch": 2, "kitco": 1, "kitco news": 1,
     "barron's": 2, "fox business": 2, "abc news": 2, "nbc news": 2, "cbs news": 2,
     "sky news": 2, "euronews": 2, "dw": 2, "france 24": 2, "the telegraph": 2,
-    "fxstreet": 3, "investing.com": 3, "yahoo finance": 3, "seeking alpha": 3,
+    "fxstreet": 3, "investing.com": 3, "investing": 3, "yahoo finance": 3, "seeking alpha": 3,
+    "oilprice": 3, "argus": 2, "s&p global": 2, "the wall street journal": 2,
     "fxempire": 3, "newsquawk": 3, "forexlive": 3, "benzinga": 3, "business insider": 3,
 }
 
@@ -322,12 +323,24 @@ TOPIC_BONUS = {"oro": 15, "petrolio": 15, "dollaro": 15}
 
 
 def topic(title):
+    name = _topic(title)
+    return name if name in config_topics() else None
+
+
+def config_topics():
+    import config
+    return config.NEWS_TOPICS
+
+
+def _topic(title):
     """
     Argomento della notizia per le ULTIM'ORA: 'oro', 'petrolio', 'dollaro',
     oppure None (notizia scartata). Nient'altro: Fed, Trump, Borse, geopolitica
     passano solo se parlano anche di oro, petrolio o dollaro.
     """
     lower = title.lower()
+    if not is_price_news(title):
+        return None
     if _GOLD.search(lower) and (_GOLD_PRICE.search(lower) or not _GOLD_FALSE.search(lower)):
         return "oro"
     if _OIL.search(lower) and not _OIL_FALSE.search(lower):
@@ -338,38 +351,87 @@ def topic(title):
 
 
 # Movimenti forti di oro, petrolio e dollaro: "gold jumps 2%", "oil hits 3-month high"...
-_MOVE_PERCENT = re.compile(r"(\d+(?:[.,]\d+)?)\s?%")
+_MOVE_VERB = (r"(rises?|rose|gains?|gained|jumps?|jumped|climbs?|climbed|surges?|surged|soars?|soared|"
+              r"rall(?:y|ies|ied)|spikes?|spiked|advances?|adds?|up|"
+              r"falls?|fell|drops?|dropped|slides?|slid|sinks?|sank|slumps?|slumped|plunges?|plunged|"
+              r"tumbles?|tumbled|crash(?:es|ed)?|loses?|lost|sheds?|down|declines?|declined)")
+# Percentuale SOLO se attaccata al verbo di movimento: "gold jumps 2%" sì,
+# "gold resists 5% Treasury yields" no (quel 5% è il livello dei rendimenti).
+_MOVE_PERCENT = re.compile(_MOVE_VERB + r"\s+(?:by\s+)?(?:more than\s+|over\s+|nearly\s+|almost\s+|about\s+)?"
+                           r"(\d+(?:[.,]\d+)?)\s?%")
+# Movimento in dollari dell'oro: "gold gains $54"
+_MOVE_DOLLARS = re.compile(_MOVE_VERB + r"\s+(?:by\s+)?(?:more than\s+|over\s+|nearly\s+|about\s+)?"
+                           r"(?:us)?\$\s?(\d+(?:[.,]\d+)?)")
 _MOVE_WORDS = re.compile(
-    r"(?<![\w-])(surges?|soars?|jumps?|spikes?|rall(y|ies)|plunges?|plummets?|tumbles?|"
-    r"slumps?|crash(es)?|sinks?|slides?|skyrockets?|biggest (daily |weekly )?(gain|drop|fall|rise))(?![\w-])"
+    r"(?<![\w-])(surges?|soars?|jumps?|spikes?|plunges?|plummets?|tumbles?|"
+    r"slumps?|crash(es)?|sinks?|skyrockets?|biggest (daily |weekly )?(gain|drop|fall|rise))(?![\w-])"
 )
 _NEW_EXTREME = re.compile(
     r"record|all-time high|\d+-(week|month|year) (high|low)|(week|month|year|decade) (high|low)|highest since|lowest since"
 )
 _OPEC_DECISION = re.compile(r"opec\+?.*(cut|cuts|hike|raise|raises|increase|boost|output|production|quota)")
-# Soglie del movimento percentuale per essere "importante".
-MOVE_THRESHOLD = {"oro": 1.5, "petrolio": 3.0, "dollaro": 0.8}
+# Attacchi o chiusure che toccano il petrolio (Hormuz, giacimenti, raffinerie, petroliere).
+_OIL_SHOCK = re.compile(
+    r"hormuz|(attack|attacks|attacked|strike|strikes|struck|drone|missile|blast|explosion|fire|seiz)\w*"
+    r".*(refiner|oil ?field|gas ?field|pipeline|tanker|terminal|facility|facilities|south pars|abqaiq)"
+)
+# Soglie: sotto non è un movimento importante; sopra il "massimo" non è un movimento
+# di giornata ma un dato storico ("l'oro è crollato del 31% in 50 anni").
+MOVE_THRESHOLD = {"oro": 1.5, "petrolio": 5.0, "dollaro": 0.8}
+MOVE_MAX = {"oro": 10.0, "petrolio": 25.0, "dollaro": 5.0}
+_GOLD_RECORD = re.compile(
+    r"(hits?|sets?|touch(es)?|reach(es)?|new|fresh|at|to) (a |an )?(new |fresh )?(record|all-time high)"
+)
+GOLD_DOLLAR_MOVE = 40       # oro: +/- 40$ o più = movimento importante
 
 
 def market_move_level(title, topic_name):
     """
     Livello extra per i movimenti di prezzo: 'critical' per movimenti enormi
     o record dell'oro, 'high' per movimenti forti, None altrimenti.
+    Petrolio (più severo): solo decisioni OPEC+, attacchi/chiusure, movimenti >= 5%.
     """
     if topic_name not in MOVE_THRESHOLD:
         return None
     lower = title.lower()
-    if topic_name == "petrolio" and _OPEC_DECISION.search(lower):
-        return "high"
-    percents = [float(p.replace(",", ".")) for p in _MOVE_PERCENT.findall(lower)]
+    if topic_name == "petrolio":
+        if _OPEC_DECISION.search(lower) or _OIL_SHOCK.search(lower):
+            return "high"
+    percents = [float(m[-1].replace(",", ".")) for m in _MOVE_PERCENT.findall(lower)]
+    percents = [p for p in percents if p <= MOVE_MAX[topic_name]]
     biggest = max(percents) if percents else 0.0
-    if biggest >= 2 * MOVE_THRESHOLD[topic_name]:
+    if biggest >= 3 * MOVE_THRESHOLD[topic_name]:
         return "critical"
-    if topic_name == "oro" and re.search(r"record|all-time high", lower):
-        return "critical"
-    if biggest >= MOVE_THRESHOLD[topic_name] or _NEW_EXTREME.search(lower) or _MOVE_WORDS.search(lower):
+    if topic_name == "oro":
+        if _GOLD_RECORD.search(lower):
+            return "critical"
+        dollars = [float(m[-1].replace(",", ".")) for m in _MOVE_DOLLARS.findall(lower)]
+        if dollars and max(dollars) >= GOLD_DOLLAR_MOVE:
+            return "high"
+    if biggest >= MOVE_THRESHOLD[topic_name]:
+        return "high"
+    if topic_name != "petrolio" and (_NEW_EXTREME.search(lower) or _MOVE_WORDS.search(lower)):
         return "high"
     return None
+
+
+# Notizie che parlano di oro/petrolio/dollaro ma NON del prezzo di mercato:
+# previsioni e target degli analisti, società e titoli azionari, mercato fisico
+# locale (India, sconti, gioielli), prestiti, articoli storici o "conviene comprare?".
+_NOT_PRICE_NEWS = re.compile(
+    r"(?<![\w-])(forecasts?|predicts?|prediction|price targets?|target price|rating|"
+    r"rated|upgrades?|downgrades?|buy|sell rating|overweight|underweight|"
+    r"margins?|shares|earnings|profits?|revenue|ipo|dividend|"
+    r"discounts?|jewel(le)?ry|jewellers?|retail demand|wedding|festive|"
+    r"india|indian|rbi|lenders?|borrowers?|loans?|"
+    r"years of history|history (tells|shows|says)|lessons?|should you|time to buy|opportunity|"
+    r"what .* (tell|tells|says|say) .*investors|investors? (should|must))(?![\w-])"
+)
+
+
+def is_price_news(title):
+    """False per le notizie 'di contorno' su oro/petrolio/dollaro (vedi _NOT_PRICE_NEWS)."""
+    return not _NOT_PRICE_NEWS.search(title.lower())
 
 
 _LEVEL_ORDER = ["info", "low", "medium", "high", "critical"]
@@ -381,6 +443,10 @@ def effective_level(title):
         return "info"
     level = classify(title)
     tp = topic(title)
+    if tp is not None and level != "critical":
+        # Oro, petrolio, dollaro: conta solo il movimento di prezzo vero, non le
+        # parole "macro" nel titolo (es. "in attesa del rapporto sull'occupazione").
+        level = "info"
     extra = market_move_level(title, tp)
     if extra and _LEVEL_ORDER.index(extra) > _LEVEL_ORDER.index(level):
         return extra

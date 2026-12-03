@@ -63,6 +63,14 @@ QUIET_HOURS = os.getenv("QUIET_HOURS", "").strip()
 # FILTRO IMPORTANZA
 # =========================
 INSTANT_THRESHOLD = int(os.getenv("INSTANT_THRESHOLD", "90"))
+# Argomenti delle ULTIM'ORA (togli "petrolio" per non riceverle più sul petrolio).
+NEWS_TOPICS = {t.strip() for t in os.getenv("NEWS_TOPICS", "oro,dollaro,petrolio").split(",") if t.strip()}
+# Dopo un'ULTIM'ORA su un argomento, per N minuti non ne parte un'altra sullo stesso
+# argomento, a meno che non sia enorme (record, crollo/rally fortissimo). 0 = nessuna pausa.
+TOPIC_PAUSE_MINUTES = int(os.getenv("TOPIC_PAUSE_MINUTES", "120"))
+# Testate minime per una ULTIM'ORA: 1 = solo agenzie (Reuters, Bloomberg...),
+# 2 = + grandi testate (CNBC, Kitco, FT...), 3 = + siti di mercato (FXStreet, Investing...).
+MAX_SOURCE_TIER = int(os.getenv("MAX_SOURCE_TIER", "3"))
 # Quante notizie "ULTIM'ORA" al massimo al giorno (dalla mezzanotte). 0 = nessun limite.
 # Se in un controllo ci sono più notizie importanti insieme, parte solo la più importante.
 MAX_ALERTS_PER_DAY = int(os.getenv("MAX_ALERTS_PER_DAY", "0"))

@@ -110,6 +110,13 @@ class Storage:
         ).fetchall()
         return [r["title"] for r in rows]
 
+    def sent_story_ids_since(self, since):
+        """Id delle storie inviate come ULTIM'ORA dopo 'since'."""
+        rows = self.db.execute(
+            "SELECT id FROM stories WHERE sent_at>=? ORDER BY sent_at", (max(since, 1),)
+        ).fetchall()
+        return [r["id"] for r in rows]
+
     def alerts_sent_since(self, since):
         # sent_at = 0 indica "segnata come già vista al primo avvio", non un invio reale.
         row = self.db.execute(

@@ -74,6 +74,9 @@ class NewsEngine:
         category = classifier.topic(best["title"])
         if category is None:
             score = min(score, classifier.NOT_RELEVANT_CAP)
+        # Serve almeno una testata affidabile (siti minori da soli non bastano).
+        if min(r["tier"] for r in rows) > config.MAX_SOURCE_TIER:
+            score = min(score, classifier.NOT_RELEVANT_CAP)
         return {
             "story_id": story_id,
             "title": best["title"],
@@ -109,5 +112,20 @@ class NewsEngine:
             if any(classifier.similar_story(words, other) for other in already_sent):
                 continue
             out.append(info)
+        out = [i for i in out if not self._topic_paused(i, now)]
         out.sort(key=lambda i: i["score"], reverse=True)
         return out
+
+    def _topic_paused(self, info, now):
+        """
+        Pausa per argomento: dopo un'ULTIM'ORA sull'oro, per TOPIC_PAUSE_MINUTES
+        non ne parte un'altra sull'oro, salvo notizie enormi (livello critical).
+        """
+        if config.TOPIC_PAUSE_MINUTES <= 0 or info["level"] == "critical":
+            return False
+        since = now - config.TOPIC_PAUSE_MINUTES * 60
+        for sid in self.storage.sent_story_ids_since(since):
+            sent = self.story_info(sid)
+            if sent and sent["category"] == info["category"]:
+                return True
+        return False

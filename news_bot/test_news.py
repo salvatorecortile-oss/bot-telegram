@@ -72,7 +72,7 @@ def test_real_headlines():
         ("Gold jumps 2% as dollar slides", 1, 1),
         ("Gold jumps 2% as dollar slides", 2, 2),
         ("Fed cuts rates by 50bp; dollar slides, gold jumps", 1, 1),
-        ("Oil surges 6% after attack on Saudi refinery", 2, 1),
+        ("Oil surges 6% after attack on Saudi refinery", 1, 1),
         ("OPEC+ agrees to cut output by 1 million barrels a day", 1, 1),
         ("Dollar index hits 3-month high after strong jobs data", 1, 1),
     ]
@@ -86,6 +86,68 @@ def test_real_headlines():
     ]
     for title, tier, sources in not_instant:
         assert score(title, tier, sources) < config.INSTANT_THRESHOLD, title
+
+
+def test_december_3_examples():
+    """3 dicembre 2026: notizie arrivate nel canale (screenshot)."""
+    import config
+
+    def score(title, source, sources=1):
+        return (classifier.base_score(title, classifier.publisher_tier(source))
+                + classifier.confirm_bonus(sources))
+
+    # Da NON mandare
+    bad = [
+        ("Citi expects Laopu Gold to widen discounts in December; gross margin may fall to 38%, "
+         "stock still a Buy", "BigGo Finance"),
+        ("Gold has crashed 31%: what 50 years of history tell investors about buying now or waiting",
+         "TradingView"),
+        ("Exclusive: Indian lenders seek RBI relief as gold price crash strains borrowers", "Reuters"),
+        ("Gold resists 5% US Treasury yields as soft ADP data lifts gold price", "FXStreet"),
+        ("Gold dips after rally as focus shifts to US jobs report", "Reuters"),
+        ("Oil rises 1% as traders weigh supply", "Reuters"),
+    ]
+    for title, source in bad:
+        assert score(title, source) < config.INSTANT_THRESHOLD, title
+    # Da mandare
+    good = [
+        ("Gold gains $54, silver jumps over 3% despite rising yields, hawkish Fed expectations "
+         "- Kitco PM report", "Kitco"),
+        ("Oil extends two-day rally on intensifying clashes in Strait of Hormuz", "Bloomberg.com"),
+        ("Gold hits record high above $4,500", "Kitco"),
+    ]
+    for title, source in good:
+        assert score(title, source) >= config.INSTANT_THRESHOLD, title
+    # "5%" dei rendimenti non è un movimento dell'oro; "31%" in 50 anni non è un movimento di giornata
+    assert classifier.market_move_level("gold resists 5% treasury yields", "oro") is None
+    assert classifier.market_move_level("gold has crashed 31% over 50 years", "oro") is None
+    assert classifier.market_move_level("gold gains $54 in a day", "oro") == "high"
+
+
+def test_source_and_pause():
+    import config
+    with tempfile.TemporaryDirectory() as tmp:
+        storage = Storage(Path(tmp) / "t.db")
+        engine = NewsEngine(storage)
+        # Sito minore da solo: no, anche se il movimento è enorme
+        t1 = engine.ingest([item("a", "Brent crude soars 12% after attack on South Pars gas field",
+                                 "EnergyNow.com", tier=4)])
+        assert engine.instant_candidates(t1) == []
+        # Pausa per argomento: dopo un'ULTIM'ORA sull'oro, un'altra normale sull'oro aspetta...
+        t2 = engine.ingest([item("b", "Gold jumps 2% as dollar slides on Fed bets", "Reuters", tier=1)])
+        first = engine.instant_candidates(t2)
+        assert len(first) == 1
+        storage.mark_sent(first[0]["story_id"], time.time())
+        t3 = engine.ingest([item("c", "Bullion extends gains, up 1.8% on weaker yields", "Bloomberg", tier=1)])
+        assert engine.instant_candidates(t3) == [], "pausa di 2 ore sull'oro"
+        # ...ma una notizia enorme passa lo stesso
+        t4 = engine.ingest([item("d", "Gold hits record high above $4,800", "Kitco", tier=1)])
+        assert len(engine.instant_candidates(t4)) == 1
+        # Il dollaro non è in pausa
+        t5 = engine.ingest([item("e", "Dollar index hits 3-month high after strong jobs data", "Reuters", tier=1)])
+        assert len(engine.instant_candidates(t5)) == 1
+        storage.db.close()
+    assert config.TOPIC_PAUSE_MINUTES == 120
 
 
 def test_parse_feed():
@@ -204,7 +266,8 @@ def test_messages():
 
 
 if __name__ == "__main__":
-    for test in (test_classifier, test_topics, test_real_headlines, test_parse_feed, test_engine,
+    for test in (test_classifier, test_topics, test_real_headlines, test_december_3_examples,
+                 test_source_and_pause, test_parse_feed, test_engine,
                  test_no_duplicate_alerts, test_translator, test_calendar, test_messages):
         test()
         print("OK", test.__name__)

@@ -44,13 +44,19 @@ Tutto il resto viene scartato (Borse, Bitcoin, dazi, politica, geopolitica). Fed
 passano solo se il titolo parla anche di oro, petrolio o dollaro.
 Esclusi anche: azioni di minatori d'oro, dollaro australiano/canadese, Bitcoin contro dollaro.
 
-**2. Importanza**: per oro, petrolio e dollaro conta il **movimento** (es. oro ≥ 1,5%,
-petrolio ≥ 3%, dollaro ≥ 0,8%, nuovi massimi/minimi, parole come "vola", "crolla").
-Al punteggio si sommano l'affidabilità della fonte (Reuters, AP, Bloomberg in alto) e il
-numero di testate che riportano la stessa notizia.
+**2. Solo il prezzo**: per oro, petrolio e dollaro conta il **movimento di prezzo vero**
+(oro ≥ 1,5% o ≥ 40$, record; dollaro ≥ 0,8%, nuovi massimi/minimi; petrolio solo decisioni
+OPEC+, attacchi/chiusure come Hormuz, movimenti ≥ 5%). Vengono scartate: previsioni e target
+degli analisti, società e azioni, mercato fisico locale (India, sconti, gioielli), prestiti,
+articoli storici o "conviene comprare?".
+
+**3. Fonte affidabile**: serve almeno una testata di livello 1–3 (`MAX_SOURCE_TIER`); i siti
+minori da soli non fanno partire ULTIM'ORA.
+
+**4. Pausa per argomento**: dopo un'ULTIM'ORA sull'oro, per 2 ore (`TOPIC_PAUSE_MINUTES`)
+non ne parte un'altra sull'oro, salvo notizie enormi (record, movimenti fortissimi).
 
 - punteggio ≥ `INSTANT_THRESHOLD` (90) → **ULTIM'ORA**
-- articoli "in attesa di…", previsioni, spiegoni e live blog valgono meno o vengono scartati.
 
 Nessun limite giornaliero (`MAX_ALERTS_PER_DAY=0`). La stessa notizia non parte mai due volte
 (controllo sulle ULTIM'ORA delle ultime 24 ore, anche con parole diverse); se nello stesso
