@@ -42,6 +42,7 @@ from config import (
     EXCLUDED_SIGNALS,
     FOLLOW_WAIT_SECONDS,
     FREE_CLOSE_COOLDOWN_MINUTES,
+    FREE_CLOSE_ENABLED,
     LOW_PRIORITY_SIGNALS,
     MAX_PER_DIRECTION,
     ONE_PER_FAMILY,
@@ -630,6 +631,10 @@ async def handle_free_close(message, reply_only=False, signal_no=None):
     - senza reply -> chiude l'operazione aperta piu' recente
     - "Non apriamo" (reply_only) -> solo in reply: chiude quel segnale
     """
+    if not FREE_CLOSE_ENABLED:
+        logger.info("⏭️ Messaggio #%s a parole (chiusura) ignorato: il bot chiude solo con i messaggi "
+                    "ufficiali della sala (FREE_CLOSE_ENABLED=false).", message.id)
+        return
     key = f"freeclose:{message.id}"
     if db.was_sent(key):
         return  # stesso messaggio gia' gestito (es. poi modificato)

@@ -22,6 +22,9 @@ Bot **indipendente**: ha il suo `.env`, la sua sessione Telegram, il suo databas
   nell'altra direzione (pubblicando la chiusura di ognuna) e poi apre la nuova. Il 5 chiude solo il 5, il 6 solo il 6;
   gli altri SIGNAL (con TP/SL) non vengono mai chiusi da un segnale opposto. Se il segnale arriva in ritardo o il bot è
   in pausa, le operazioni opposte vengono chiuse lo stesso ma la nuova non viene aperta.
+- **Chiusure scritte a parole: disattivate di default** (`FREE_CLOSE_ENABLED=false`). Il bot chiude solo con i
+  messaggi ufficiali della sala (CHIUDI ORA / STOP / OBIETTIVO con il numero del SIGNAL, in reply al segnale).
+  Con `FREE_CLOSE_ENABLED=true` torna a valere la regola qui sotto.
 - **Chiusure scritte a parole** ("Chiudiamo…", "Chiudete…", anche se il messaggio viene modificato): in reply a un segnale
   chiude quell'operazione; senza reply chiude l'operazione aperta **più recente**. Frasi con "non", "domani", "al TP", "se…"
   o domande vengono ignorate. Dopo una chiusura senza reply, per `FREE_CLOSE_COOLDOWN_MINUTES` (default 10) altri messaggi

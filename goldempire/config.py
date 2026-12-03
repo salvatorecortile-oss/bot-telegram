@@ -123,6 +123,11 @@ REVERSAL_SIGNALS = {
     int(n) for n in os.getenv("REVERSAL_SIGNALS", "5,6").replace(";", ",").split(",") if n.strip()
 }
 
+# Chiusure scritte a parole ("Chiudo ora", "Chiudiamo...", "Non apriamo" in reply).
+# false = ignorate: il bot chiude SOLO con i messaggi ufficiali della sala
+# (CHIUDI ORA / STOP / OBIETTIVO con il numero del SIGNAL, in reply al segnale).
+FREE_CLOSE_ENABLED = _bool("FREE_CLOSE_ENABLED", "false")
+
 # Chiusure scritte a parole senza reply ("Chiudiamo..."): dopo una chiusura,
 # per questi minuti altri messaggi simili vengono ignorati (il canale spesso
 # scrive 2 messaggi per la stessa chiusura).

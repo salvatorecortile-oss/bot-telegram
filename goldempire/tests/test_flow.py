@@ -492,6 +492,21 @@ async def scenario(trading):
         await asyncio.wait_for(_one_monitor_pass(main), 5)
         assert len(tg.sent) == m and db.get_signal(141)["be_applied"] == 1
 
+    # 21-0) Di default le chiusure a parole sono DISATTIVATE: nessuna operazione chiusa
+    mt5.bid, mt5.ask = 4155.00, 4155.30
+    await main.source_message_handler(event(msg(148, T.SIGNAL_4_BUY)))
+    assert not main.FREE_CLOSE_ENABLED
+    main._last_free_close["at"] = 0.0
+    main._last_official_close["at"] = 0.0
+    m = len(tg.sent)
+    await main.source_message_handler(event(msg(149, "CHIUDO ORA✅")))
+    await main.source_message_handler(event(msg(147, "Chiudete questo", reply_to=148)))
+    assert db.get_signal(148)["status"] == "OPENED" and len(tg.sent) == m
+    await main.source_message_handler(event(msg(146, "🔴 CHIUDI ORA · SIGNAL 4 · BUY\n\n🏁 Uscita: 4156,00",
+                                                reply_to=148)))
+    assert db.get_signal(148)["status"] == "CLOSED_MANUAL"     # la chiusura ufficiale invece vale
+    main.FREE_CLOSE_ENABLED = True                            # da qui: test con le chiusure a parole attive
+
     # 21) Chiusure scritte a parole ("Chiudiamo...") - valgono per tutti i SIGNAL, anche 5 e 6
     mt5.bid, mt5.ask = 4155.00, 4155.30
     await main.source_message_handler(event(msg(150, T.SIGNAL_4_BUY)))                # SIGNAL 4
