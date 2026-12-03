@@ -53,8 +53,8 @@ articoli storici o "conviene comprare?".
 **3. Fonte affidabile**: serve almeno una testata di livello 1–3 (`MAX_SOURCE_TIER`); i siti
 minori da soli non fanno partire ULTIM'ORA.
 
-**4. Pausa per argomento**: dopo un'ULTIM'ORA sull'oro, per 2 ore (`TOPIC_PAUSE_MINUTES`)
-non ne parte un'altra sull'oro, salvo notizie enormi (record, movimenti fortissimi).
+**4. Pausa per argomento** (disattivata, `TOPIC_PAUSE_MINUTES=0`): se messa, es. 120, dopo
+un'ULTIM'ORA sull'oro per 2 ore non ne parte un'altra sull'oro, salvo notizie enormi.
 
 - punteggio ≥ `INSTANT_THRESHOLD` (90) → **ULTIM'ORA**
 

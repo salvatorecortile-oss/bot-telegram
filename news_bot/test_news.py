@@ -75,6 +75,8 @@ def test_real_headlines():
         ("Oil surges 6% after attack on Saudi refinery", 1, 1),
         ("OPEC+ agrees to cut output by 1 million barrels a day", 1, 1),
         ("Dollar index hits 3-month high after strong jobs data", 1, 1),
+        ("DXY slides 1% after soft CPI", 1, 1),
+        ("DXY slides 1% after soft CPI", 3, 3),
     ]
     for title, tier, sources in instant:
         assert score(title, tier, sources) >= config.INSTANT_THRESHOLD, title
@@ -126,6 +128,8 @@ def test_december_3_examples():
 
 def test_source_and_pause():
     import config
+    assert config.TOPIC_PAUSE_MINUTES == 0, "di base nessuna pausa"
+    config.TOPIC_PAUSE_MINUTES = 120          # prova della pausa, se attivata dal .env
     with tempfile.TemporaryDirectory() as tmp:
         storage = Storage(Path(tmp) / "t.db")
         engine = NewsEngine(storage)
@@ -147,7 +151,7 @@ def test_source_and_pause():
         t5 = engine.ingest([item("e", "Dollar index hits 3-month high after strong jobs data", "Reuters", tier=1)])
         assert len(engine.instant_candidates(t5)) == 1
         storage.db.close()
-    assert config.TOPIC_PAUSE_MINUTES == 120
+    config.TOPIC_PAUSE_MINUTES = 0
 
 
 def test_parse_feed():

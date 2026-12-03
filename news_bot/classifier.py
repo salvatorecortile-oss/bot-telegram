@@ -126,7 +126,7 @@ ECONOMIC = re.compile(
 )
 MAJOR_MARKETS = re.compile(
     r"\b(us|u\.s\.|usa|united states|america|american|fed|federal reserve|fomc|"
-    r"powell|treasury|treasuries|dollar|wall street|trump|white house|ecb|"
+    r"powell|treasury|treasuries|dollar|dxy|greenback|xau|wall street|trump|white house|ecb|"
     r"lagarde|euro ?zone|china|chinese|beijing|pboc|japan|boj|opec|gold|bullion|"
     r"oil|crude|global|world)\b"
 )
