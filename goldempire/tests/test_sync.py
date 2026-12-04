@@ -176,6 +176,7 @@ async def master_mirror():
     db.set_db_path(os.path.join(tempfile.mkdtemp(), "m2.db"))
     import main
     import sync
+    import json
     from types import SimpleNamespace
     db.init_database()
     main.MT5_READY = True
@@ -191,6 +192,7 @@ async def master_mirror():
         return t
 
     mt5.bid, mt5.ask = 4100.00, 4100.30
+    n0 = len(tg.sent)
     old = manual("BUY", 0.01, 4050.0, 0.0)              # gia' aperta all'attivazione: NON copiata
     await main.master_mirror_once()
     m1 = manual("SELL", 0.03, 4150.0, 4000.0)           # nuova, contro le regole: copiata identica
@@ -202,6 +204,13 @@ async def master_mirror():
     await main.master_mirror_once()
     mt5.broker_close(m1, 4090.0, mt5.DEAL_REASON_EXPERT)   # chiusa a mano
     await main.master_mirror_once()
+    # Nel canale: apertura m1, apertura m2, SL di m1 (in reply), chiusura di m1 (in reply)
+    posts = tg.sent[n0:]
+    assert len(posts) == 4, [m.text for m in posts]
+    assert "SELL" in posts[0].text and "BUY" in posts[1].text, posts
+    assert posts[2].reply_to == posts[0].id and posts[3].reply_to == posts[0].id, posts
+    assert "PROFITTO" in posts[3].text and "100" in posts[3].text, posts[3].text
+    assert str(m2) in json.loads(db.get_setting("mirror_posts")) and str(m1) not in json.loads(db.get_setting("mirror_posts"))
     # Operazione di un segnale chiusa in parte a mano sul principale
     await main.source_message_handler(F.event(F.msg(40, T.ENTRA_53_SELL)))
     r40 = db.get_signal(40)

@@ -248,6 +248,16 @@ def set_setting(key, value):
         conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", (key, str(value)))
 
 
+def get_by_position_ticket(position_ticket):
+    """Segnale collegato a una posizione MT5 (qualsiasi stato), None se non c'e'."""
+    with get_connection() as conn:
+        row = conn.execute(
+            "SELECT * FROM signals WHERE position_ticket = ? ORDER BY source_message_id DESC LIMIT 1",
+            (int(position_ticket),),
+        ).fetchone()
+        return _row(row)
+
+
 def is_destination_used(destination_message_id):
     """True se quel messaggio del canale e' gia' collegato a un'operazione."""
     with get_connection() as conn:

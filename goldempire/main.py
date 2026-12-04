@@ -1018,6 +1018,10 @@ async def adopt_manual_positions():
         # L'apertura nel canale la pubblica l'utente a mano: il bot la riconosce
         # (link_destination_post) e risponde a quel messaggio con TP/SL/chiusure.
         db.mark_sent(f"adopted:{message.id}")
+        post = _json_setting("mirror_posts").get(str(int(position.ticket)))
+        if post and not db.get_signal(message.id)["destination_message_id"]:
+            # Apertura gia' pubblicata nel canale dal bot (operazione manuale): stesso messaggio.
+            db.set_destination_message(message.id, post["post"])
         # Le copie collegano la loro operazione manuale nella stessa direzione e
         # le mettono lo stesso SL/TP del conto principale.
         sync.publish(message.id, "ADOPT", data={
@@ -1121,6 +1125,10 @@ async def link_recent_destination_posts():
 
 
 async def destination_message_handler(event):
+    await asyncio.sleep(1)
+    # Apertura di un'operazione manuale pubblicata dal bot stesso: non e' un post "a mano".
+    if any(int(v["post"]) == int(event.message.id) for v in _json_setting("mirror_posts").values()):
+        return
     if PUBLISH_TO_CHANNEL and _adopted_without_post():
         try:
             link_destination_post(event.message)
@@ -1308,6 +1316,7 @@ async def master_mirror_once():
                         ticket, direction, now["volume"], now["sl"], now["tp"])
             state[key] = now
             changed = True
+            await _manual_post_open(ticket, direction, float(p.price_open), now["sl"], now["tp"])
             continue
         if now["volume"] < old["volume"] - 1e-6:
             sync.publish(ticket, "MIRROR_PARTIAL", value=round(old["volume"] - now["volume"], 2),
@@ -1316,6 +1325,7 @@ async def master_mirror_once():
         if abs(now["sl"] - old["sl"]) > 1e-6 or abs(now["tp"] - old["tp"]) > 1e-6:
             sync.publish(ticket, "MIRROR_SLTP", data={"sl": now["sl"], "tp": now["tp"]})
             logger.info("🪞 SL/TP manuale %s -> SL %.2f TP %.2f copiati", ticket, now["sl"], now["tp"])
+            await _manual_post_levels(ticket, old, now)
         if now != old:
             state[key] = now
             changed = True
@@ -1327,6 +1337,7 @@ async def master_mirror_once():
             continue
         sync.publish(int(key), "MIRROR_CLOSE")
         logger.info("🪞 Operazione manuale %s chiusa -> chiusa anche sui conti copia", key)
+        await _manual_post_close(int(key), closed)
         state.pop(key)
         _mirror_missing.pop(key, None)
         changed = True
@@ -1344,6 +1355,68 @@ async def master_mirror_once():
                         row["signal_no"], row["direction"], closed_volume)
     if changed:
         db.set_setting("mirror_master_state", json.dumps(state))
+
+
+# ---- Messaggi nel canale per le operazioni aperte A MANO sul principale ----
+# Se l'operazione viene collegata a un segnale della sala, da quel momento i messaggi
+# (SL, TP, chiusura) li manda la gestione normale del segnale, in reply allo stesso post.
+
+def _manual_post(ticket):
+    return _json_setting("mirror_posts").get(str(int(ticket)))
+
+
+def _manual_linked(ticket):
+    return db.get_by_position_ticket(ticket) is not None
+
+
+async def _manual_post_open(ticket, direction, open_price, sl, tp):
+    if not PUBLISH_TO_CHANNEL or _manual_linked(ticket) or _manual_post(ticket):
+        return
+    try:
+        sent = await send_open_message(direction, open_price, sl, tp)
+    except Exception:
+        logger.exception("❌ ERRORE MESSAGGIO APERTURA (operazione manuale %s)", ticket)
+        return
+    if sent is None:
+        return
+    posts = _json_setting("mirror_posts")
+    posts[str(int(ticket))] = {"post": sent.id, "direction": direction, "open": open_price}
+    db.set_setting("mirror_posts", json.dumps(posts))
+    logger.info("📤 Operazione manuale %s %s @ %.2f pubblicata nel canale | Destination #%s",
+                ticket, direction, open_price, sent.id)
+
+
+async def _manual_post_levels(ticket, old, now):
+    post = _manual_post(ticket)
+    if not PUBLISH_TO_CHANNEL or not post or _manual_linked(ticket):
+        return
+    try:
+        if abs(now["sl"] - old["sl"]) > 1e-6:
+            sign = 1 if post["direction"] == "BUY" else -1
+            in_profit = bool(now["sl"]) and (now["sl"] - post["open"]) * sign > 0
+            await send_sl_updated_message(now["sl"], in_profit, reply_to=post["post"])
+        if abs(now["tp"] - old["tp"]) > 1e-6:
+            await send_tp_updated_message(now["tp"], reply_to=post["post"])
+    except Exception:
+        logger.exception("❌ ERRORE MESSAGGIO SL/TP (operazione manuale %s)", ticket)
+
+
+async def _manual_post_close(ticket, closed):
+    posts = _json_setting("mirror_posts")
+    post = posts.pop(str(int(ticket)), None)
+    if post is None:
+        return
+    db.set_setting("mirror_posts", json.dumps(posts))
+    if not PUBLISH_TO_CHANNEL or _manual_linked(ticket) or not closed:
+        return
+    price = float(closed["price"])
+    pips = calculate_pips(post["open"], price, post["direction"], current_pip_size())
+    status = "CLOSED_TP" if closed.get("is_tp") else "CLOSED_SL" if closed.get("is_sl") else "CLOSED_MANUAL"
+    try:
+        await send_close_message(status, pips, price, reply_to=post["post"])
+        logger.info("📤 Chiusura operazione manuale %s pubblicata nel canale (%+.1f pips)", ticket, pips)
+    except Exception:
+        logger.exception("❌ ERRORE MESSAGGIO CHIUSURA (operazione manuale %s)", ticket)
 
 
 async def master_mirror_loop():
@@ -1792,6 +1865,9 @@ async def main():
         logger.info("ALLINEAMENTO: CONTO PRINCIPALE (scrive in %s)", sync.SYNC_FILE)
     elif sync.IS_FOLLOWER:
         logger.info("ALLINEAMENTO: COPIA del conto principale (legge %s)", sync.SYNC_FILE)
+    if sync.IS_MASTER or sync.IS_FOLLOWER:
+        logger.info("COPIA MANUALI: %s", "ATTIVA (MIRROR_MANUAL=true)" if MIRROR_MANUAL
+                    else "SPENTA (manca MIRROR_MANUAL=true nel .env)")
     logger.info("PROGRAMMATI : buongiorno lun-ven 06:00 | report giornaliero lun-ven 23:00 | "
                 "settimanale sabato 10:00 | mensile ultimo giorno 23:00")
     logger.info("=" * 60)
