@@ -278,13 +278,16 @@ def test_daily_analysis():
     events = analisi.todays_red_events(raw, friday)
     assert [e["title"] for e in events] == [
         "Non-Farm Employment Change", "Unemployment Rate", "Average Hourly Earnings m/m"]
-    text = analisi.format_analysis(events, friday, {"long": 62, "short": 38})
+    text = analisi.format_analysis(events, friday, {"long": 62, "short": 38,
+                                                    "avg_long": 4120.5, "avg_short": 4190.2})
     assert "Ore 14:30</b> · NFP" in text
     assert "Più posti di lavoro rispetto al dato precedente (180K contro 150K)" in text
     assert "disoccupazione stabile" in text and "salari in rallentamento" in text
     assert "NFP sopra 180K, disoccupazione sotto 4,2%, salari sopra 0,3%" in text, "disoccupazione al contrario"
     assert "possibile pressione ribassista sull'oro" in text
     assert "62% long · 38% short" in text
+    assert "Prezzo medio di entrata: long 4.120 · short 4.190" in text or \
+        "Prezzo medio di entrata: long 4.121 · short 4.190" in text
     assert "non costituisce consulenza finanziaria" in text
     assert "hawkish" not in text.lower() and "dovish" not in text.lower()
     # Senza sentiment la riga non c'è; nei giorni senza news rosse niente analisi

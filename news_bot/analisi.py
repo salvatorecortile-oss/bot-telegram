@@ -138,6 +138,11 @@ def _condizioni(dati, forte):
     return out[:3]
 
 
+def _prezzo(value):
+    """4120.5 -> '4.121' (formato italiano, senza decimali)."""
+    return f"{value:,.0f}".replace(",", ".")
+
+
 def format_analysis(events, now, sentiment=None):
     """Messaggio dell'analisi (HTML). events = news rosse USD di oggi, già in orario italiano."""
     lines = [TESTO_TITOLO, format_date(now), ""]
@@ -192,6 +197,13 @@ def format_analysis(events, now, sentiment=None):
     if sentiment and sentiment.get("long") is not None and sentiment.get("short") is not None:
         lines += ["", f"👥 <b>Sentiment XAU/USD</b> (Myfxbook): "
                       f"{sentiment['long']:.0f}% long · {sentiment['short']:.0f}% short"]
+        prezzi = []
+        if sentiment.get("avg_long"):
+            prezzi.append(f"long {_prezzo(sentiment['avg_long'])}")
+        if sentiment.get("avg_short"):
+            prezzi.append(f"short {_prezzo(sentiment['avg_short'])}")
+        if prezzi:
+            lines.append("   Prezzo medio di entrata: " + " · ".join(prezzi))
 
     lines += ["", TESTO_DISCLAIMER]
     return "\n".join(lines)
