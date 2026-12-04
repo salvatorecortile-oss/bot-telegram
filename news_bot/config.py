@@ -51,6 +51,14 @@ WEEKLY_ENABLED = os.getenv("WEEKLY_ENABLED", "true").strip().lower() in {"1", "t
 WEEKLY_DAY = int(os.getenv("WEEKLY_DAY", "0"))
 WEEKLY_HOUR = int(os.getenv("WEEKLY_HOUR", "10"))
 WEEKLY_MINUTE = int(os.getenv("WEEKLY_MINUTE", "0"))
+# Analisi del giorno su XAU/USD: alle 12:00, solo nei giorni con news rosse USD.
+ANALYSIS_ENABLED = os.getenv("ANALYSIS_ENABLED", "true").strip().lower() in {"1", "true", "yes", "on"}
+ANALYSIS_HOUR = int(os.getenv("ANALYSIS_HOUR", "12"))
+ANALYSIS_MINUTE = int(os.getenv("ANALYSIS_MINUTE", "0"))
+# Account Myfxbook per il sentiment (SOLO nel .env, mai nel codice). Vuoti = niente sentiment.
+MYFXBOOK_EMAIL = os.getenv("MYFXBOOK_EMAIL", "").strip()
+MYFXBOOK_PASSWORD = os.getenv("MYFXBOOK_PASSWORD", "").strip()
+
 # Fissa il calendario in alto nel canale (e toglie quello della settimana prima).
 WEEKLY_PIN = os.getenv("WEEKLY_PIN", "true").strip().lower() in {"1", "true", "yes", "on"}
 

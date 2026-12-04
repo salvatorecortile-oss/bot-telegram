@@ -18,6 +18,7 @@ from zoneinfo import ZoneInfo
 
 from telethon import TelegramClient, errors
 
+import analisi
 import calendario
 import config
 import messages
@@ -215,6 +216,32 @@ class NewsBot:
                 log.exception("Errore durante l'invio del buongiorno")
             await asyncio.sleep(30)
 
+    # ---------- analisi del giorno (news rosse USD) ----------
+    async def analysis_loop(self):
+        while True:
+            wait = 30
+            try:
+                now_local = datetime.now(TZ)
+                start = now_local.replace(
+                    hour=config.ANALYSIS_HOUR, minute=config.ANALYSIS_MINUTE,
+                    second=0, microsecond=0,
+                )
+                today = now_local.date().isoformat()
+                # Una volta al giorno, entro un'ora dall'orario (se il PC era spento).
+                if (start <= now_local < start + timedelta(hours=1)
+                        and self.storage.get_meta("last_analysis") != today):
+                    text = await asyncio.to_thread(analisi.build_daily_analysis, now_local)
+                    if text:
+                        await self.send(text)
+                        log.info("Analisi del giorno inviata.")
+                    else:
+                        log.info("Oggi nessuna news rossa USD: niente analisi.")
+                    self.storage.set_meta("last_analysis", today)
+            except Exception:
+                log.exception("Errore durante l'analisi del giorno: riprovo tra 5 minuti")
+                wait = 300
+            await asyncio.sleep(wait)
+
     # ---------- calendario economico del lunedì ----------
     async def weekly_loop(self):
         while True:
@@ -275,6 +302,8 @@ class NewsBot:
         loops = [self.news_loop(), self.morning_loop(), self.heartbeat_loop()]
         if config.WEEKLY_ENABLED:
             loops.append(self.weekly_loop())
+        if config.ANALYSIS_ENABLED:
+            loops.append(self.analysis_loop())
         await asyncio.gather(*loops)
 
 

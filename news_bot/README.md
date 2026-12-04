@@ -5,7 +5,8 @@ Pubblica nel canale Community, con il tuo account Telegram (Telethon, **non** Bo
 
 - 🚨 **ULTIM'ORA** appena escono, **solo su oro (XAU), petrolio e dollaro (DXY)** e solo se importanti;
 - ☀️ **dal lunedì al venerdì alle 6:00** il buongiorno (saluto, data, frase del giorno, "Buon trading");
-- 📅 **ogni lunedì alle 10:00** il calendario economico USA della settimana.
+- 📅 **ogni lunedì alle 10:00** il calendario economico USA della settimana;
+- 📊 **alle 12:00 dei giorni con news rosse USD** l'analisi del giorno su XAU/USD.
 
 ## Calendario economico del lunedì
 
@@ -21,6 +22,19 @@ Giorno e ora si cambiano nel `.env` (`WEEKLY_DAY`, `WEEKLY_HOUR`, `WEEKLY_MINUTE
 `WEEKLY_ENABLED=false` lo disattiva. Il calendario viene **fissato** in alto nel canale
 (quello della settimana prima viene tolto dai fissati); `WEEKLY_PIN=false` lo evita.
 Testi e spiegazioni sono in `calendario.py`: le righe `TESTO_...` in cima al file.
+
+## Analisi del giorno (XAU/USD)
+
+Alle 12:00, solo nei giorni con news **rosse USD** nel calendario ForexFactory, il bot pubblica:
+orari e dati (previsione/precedente), cosa si aspetta il mercato, **scenari su XAU** (dati più
+forti/più deboli/in linea; per la Fed "più restrittiva/più accomodante"), avviso sulla
+volatilità, **sentiment Myfxbook** (% long/short su XAU) e il disclaimer. Senza AI, gratis.
+
+- Sentiment: metti `MYFXBOOK_EMAIL` e `MYFXBOOK_PASSWORD` nel `.env` (mai nel codice).
+- Prova: `python prova_analisi.py` (oggi), `python prova_analisi.py 2026-12-09` (un altro giorno
+  della settimana), `python prova_analisi.py --sentiment` (solo Myfxbook), `--invia` per pubblicarla.
+- Orario: `ANALYSIS_HOUR` / `ANALYSIS_MINUTE`; `ANALYSIS_ENABLED=false` la disattiva.
+- Testi, scenari e disclaimer: costanti `TESTO_...` in `analisi.py`.
 
 ## Da dove arrivano le notizie
 

@@ -259,6 +259,52 @@ def test_calendar():
     assert "12 – 16 ottobre 2026" in calendario.format_calendar(late, events[0]["when"])
 
 
+def test_daily_analysis():
+    import analisi
+    import calendario
+    raw = [  # formato ForexFactory: venerdì con NFP (orari di New York)
+        {"title": "Non-Farm Employment Change", "country": "USD", "date": "2026-12-04T08:30:00-05:00",
+         "impact": "High", "forecast": "180K", "previous": "150K"},
+        {"title": "Unemployment Rate", "country": "USD", "date": "2026-12-04T08:30:00-05:00",
+         "impact": "High", "forecast": "4.2%", "previous": "4.2%"},
+        {"title": "Average Hourly Earnings m/m", "country": "USD", "date": "2026-12-04T08:30:00-05:00",
+         "impact": "High", "forecast": "0.3%", "previous": "0.4%"},
+        {"title": "Revised UoM Consumer Sentiment", "country": "USD", "date": "2026-12-04T10:00:00-05:00",
+         "impact": "Medium", "forecast": "55.0", "previous": "55.1"},
+        {"title": "German Factory Orders m/m", "country": "EUR", "date": "2026-12-04T02:00:00-05:00",
+         "impact": "High", "forecast": "", "previous": ""},
+    ]
+    friday = datetime(2026, 12, 4, 12, 0, tzinfo=calendario.TZ)
+    events = analisi.todays_red_events(raw, friday)
+    assert [e["title"] for e in events] == [
+        "Non-Farm Employment Change", "Unemployment Rate", "Average Hourly Earnings m/m"]
+    text = analisi.format_analysis(events, friday, {"long": 62, "short": 38})
+    assert "Ore 14:30</b> · NFP" in text
+    assert "Più posti di lavoro rispetto al dato precedente (180K contro 150K)" in text
+    assert "disoccupazione stabile" in text and "salari in rallentamento" in text
+    assert "NFP sopra 180K, disoccupazione sotto 4,2%, salari sopra 0,3%" in text, "disoccupazione al contrario"
+    assert "possibile pressione ribassista sull'oro" in text
+    assert "62% long · 38% short" in text
+    assert "non costituisce consulenza finanziaria" in text
+    assert "hawkish" not in text.lower() and "dovish" not in text.lower()
+    # Senza sentiment la riga non c'è; nei giorni senza news rosse niente analisi
+    assert "Sentiment" not in analisi.format_analysis(events, friday, None)
+    assert analisi.todays_red_events(raw, datetime(2026, 12, 3, 12, 0, tzinfo=calendario.TZ)) == []
+    # Giorno della Fed: tassi e conferenza in un unico blocco
+    fed_raw = [
+        {"title": "Federal Funds Rate", "country": "USD", "date": "2026-12-16T14:00:00-05:00",
+         "impact": "High", "forecast": "4.25%", "previous": "4.50%"},
+        {"title": "FOMC Press Conference", "country": "USD", "date": "2026-12-16T14:30:00-05:00",
+         "impact": "High", "forecast": "", "previous": ""},
+    ]
+    wed = datetime(2026, 12, 16, 12, 0, tzinfo=calendario.TZ)
+    fed_text = analisi.format_analysis(analisi.todays_red_events(fed_raw, wed), wed)
+    assert "Taglio dei tassi atteso (da 4,50% a 4,25%)" in fed_text
+    assert "Tassi sopra 4,25% o Fed più restrittiva delle attese" in fed_text
+    assert "Dati più forti" not in fed_text
+    assert "20:00 e 20:30" in fed_text
+
+
 def test_messages():
     text = messages.format_morning(datetime(2026, 10, 6, 6, 0))
     assert "Buongiorno a tutti" in text and "Martedì 6 ottobre 2026" in text
@@ -274,6 +320,6 @@ def test_messages():
 if __name__ == "__main__":
     for test in (test_classifier, test_topics, test_real_headlines, test_december_3_examples,
                  test_source_and_pause, test_parse_feed, test_engine,
-                 test_no_duplicate_alerts, test_translator, test_calendar, test_messages):
+                 test_no_duplicate_alerts, test_translator, test_calendar, test_daily_analysis, test_messages):
         test()
         print("OK", test.__name__)
