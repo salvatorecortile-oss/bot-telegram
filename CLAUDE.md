@@ -24,7 +24,7 @@ Leggi questo file all'inizio di ogni sessione. Contiene il contesto del progetto
 - È codice che apre **ordini con soldi veri**: ogni modifica alla logica di trading va spiegata chiaramente (cosa cambia nel comportamento del bot) prima di considerarla finita.
 - Una modifica a un bot non deve rompere gli altri: i bot sono separati, non condividere file tra loro.
 - Quando cambia un comportamento visibile, aggiorna anche il README del bot interessato.
-- Contenuti social (`contenuti/`): **prima di ogni video rileggi `contenuti/LINEE_GUIDA_PIATTAFORME.md`** (linee guida TikTok e Instagram) e passa la sua checklist finale prima di pubblicare. TikTok ha già rimosso un video: non si sfora mai.
+- Contenuti social (`contenuti/`): **prima di ogni video rileggi `contenuti/LINEE_GUIDA_PIATTAFORME.md`** (linee guida TikTok e Instagram) e passa la sua checklist finale prima di pubblicare. TikTok ha già rimosso un video: non si sfora mai. Ogni script segue anche la struttura in 8 pezzi di `contenuti/REGOLE_VIDEO_FINO_ALLA_FINE.md` (hook, introduzione, corpi con loop aperti, chiamata all'azione).
 
 ## Test (senza Telegram né MT5)
 

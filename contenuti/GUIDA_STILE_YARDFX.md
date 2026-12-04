@@ -9,6 +9,9 @@ e, se ha una tecnica utile, rifatto da zero in stile YardFX. Mai copiare loghi, 
 ## PRIMA DI TUTTO: LINEE GUIDA TIKTOK E INSTAGRAM
 Prima di scrivere lo script di qualsiasi contenuto rileggi `LINEE_GUIDA_PIATTAFORME.md` e, prima di pubblicare, passa la sua checklist (10 domande, tutte «sì»). Dopo la rimozione del 2/12 su TikTok, altre violazioni possono bloccare l'account.
 
+## STRUTTURA IN 8 PEZZI (dal 4/12): VIDEO GUARDATO FINO ALLA FINE
+Ogni script segue `REGOLE_VIDEO_FINO_ALLA_FINE.md`: HOOK → INTRODUZIONE (cosa ottiene chi resta) → CORPO → LOOP APERTO → CORPO → LOOP APERTO → CORPO → CHIAMATA ALL'AZIONE. I loop aperti vanno sempre chiusi e non promettono niente di falso.
+
 ## VIDEO MODELLO (qualità da raggiungere sempre)
 **Strategia base #1: RSI**, programmato per l'11 novembre 2026 alle 10:00. Codice: `yardfx_video/esempi/strategia1_rsi.py`.
 
