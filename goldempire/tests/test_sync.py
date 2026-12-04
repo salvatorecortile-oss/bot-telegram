@@ -275,6 +275,18 @@ async def follower_mirror():
     await main.apply_mirror_event({"id": 0, "source_message_id": 777, "kind": "MIRROR_OPEN", "value": None,
                                    "data": {"direction": "BUY", "volume": 0.01, "sl": 0, "tp": 0, "at": 1.0}})
     assert len(mt5.positions) == n and "777" not in json.loads(db.get_setting("mirror_map"))
+    # Conto cent: lotto del principale x10 (0,01 -> 0,10), anche per le chiusure parziali
+    main.MIRROR_LOT_MULTIPLIER = 10
+    await main.apply_mirror_event({"id": 0, "source_message_id": 888, "kind": "MIRROR_OPEN", "value": None,
+                                   "data": {"direction": "SELL", "volume": 0.03, "sl": 0, "tp": 0, "at": __import__("time").time()}})
+    cent = mt5.positions[json.loads(db.get_setting("mirror_map"))["888"]]
+    assert abs(cent.volume - 0.3) < 1e-9, cent.volume
+    await main.apply_mirror_event({"id": 0, "source_message_id": 888, "kind": "MIRROR_PARTIAL", "value": 0.02,
+                                   "data": {"left": 0.01}})
+    assert abs(cent.volume - 0.1) < 1e-9, cent.volume
+    await main.apply_mirror_event({"id": 0, "source_message_id": 888, "kind": "MIRROR_CLOSE", "value": None, "data": None})
+    assert cent.ticket not in mt5.positions
+    main.MIRROR_LOT_MULTIPLIER = 1
     # Evento riletto (es. dopo un riavvio): la chiusura parziale non viene rifatta
     await main.apply_mirror_event({"id": 0, "source_message_id": 40, "kind": "PARTIAL", "value": 0.01,
                                    "data": {"left": 0.01}})

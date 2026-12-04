@@ -37,6 +37,7 @@ from config import (
     MAGIC_NUMBER,
     MAX_ENTRY_DISTANCE,
     MAX_SIGNAL_AGE_SECONDS,
+    MIRROR_LOT_MULTIPLIER,
     MIRROR_MANUAL,
     MIRROR_MAX_DELAY_SECONDS,
     MONITOR_INTERVAL_SECONDS,
@@ -1435,7 +1436,8 @@ async def _partial_amount(ticket, event):
     """Lotti da chiudere per restare con lo stesso lotto rimasto sul principale."""
     left = (event.get("data") or {}).get("left")
     if left is None:
-        return float(event["value"] or 0)
+        return round(float(event["value"] or 0) * MIRROR_LOT_MULTIPLIER, 2)
+    left = float(left) * MIRROR_LOT_MULTIPLIER
     for p in await asyncio.to_thread(mt5x.get_symbol_positions):
         if int(p.ticket) == int(ticket):
             return round(float(p.volume) - float(left), 2)
@@ -1474,7 +1476,8 @@ async def apply_mirror_event(event):
             logger.info("⏭️ Copia operazione manuale %s saltata: aperta sul principale %.0f secondi fa.", key, age)
             return
         ticket, price, volume, sl, tp = await asyncio.to_thread(
-            mt5x.open_mirror_order, data["direction"], float(data["volume"]), data.get("sl"), data.get("tp"))
+            mt5x.open_mirror_order, data["direction"], float(data["volume"]) * MIRROR_LOT_MULTIPLIER,
+            data.get("sl"), data.get("tp"))
         mirror_map[key] = ticket
         db.set_setting("mirror_map", json.dumps(mirror_map))
         mt5x.register_ticket(ticket)
@@ -1866,8 +1869,8 @@ async def main():
     elif sync.IS_FOLLOWER:
         logger.info("ALLINEAMENTO: COPIA del conto principale (legge %s)", sync.SYNC_FILE)
     if sync.IS_MASTER or sync.IS_FOLLOWER:
-        logger.info("COPIA MANUALI: %s", "ATTIVA (MIRROR_MANUAL=true)" if MIRROR_MANUAL
-                    else "SPENTA (manca MIRROR_MANUAL=true nel .env)")
+        logger.info("COPIA MANUALI: %s", f"ATTIVA (MIRROR_MANUAL=true, lotto x{MIRROR_LOT_MULTIPLIER:g})"
+                    if MIRROR_MANUAL else "SPENTA (manca MIRROR_MANUAL=true nel .env)")
     logger.info("PROGRAMMATI : buongiorno lun-ven 06:00 | report giornaliero lun-ven 23:00 | "
                 "settimanale sabato 10:00 | mensile ultimo giorno 23:00")
     logger.info("=" * 60)

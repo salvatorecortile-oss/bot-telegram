@@ -48,7 +48,8 @@ Bot **indipendente**: ha il suo `.env`, la sua sessione Telegram, il suo databas
   condiviso, attesa massima `FOLLOW_WAIT_SECONDS`); se il principale è in pausa, spento o salta il segnale, le copie
   non aprono. Chiusure, SL, BE e TP del principale vengono copiati.
 - **Copia identica delle operazioni a mano** (`MIRROR_MANUAL=true` nel `.env` del principale **e** delle copie):
-  ogni operazione sull'oro aperta a mano sul principale viene aperta anche sulle copie, **con lo stesso lotto**,
+  ogni operazione sull'oro aperta a mano sul principale viene aperta anche sulle copie, **con lo stesso lotto**
+  (moltiplicato per `MIRROR_LOT_MULTIPLIER` della copia, es. 10 su un conto cent),
   SL e TP, anche se va contro le regole del bot (es. terzo BUY) o non è un segnale della sala. SL/TP modificati,
   chiusure parziali e chiusura vengono copiati; anche le chiusure parziali a mano delle operazioni dei segnali.
   Non vengono copiate le operazioni già aperte all'attivazione, né quelle arrivate alla copia dopo più di
