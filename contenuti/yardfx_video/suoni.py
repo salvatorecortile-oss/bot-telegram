@@ -167,6 +167,32 @@ def music_deep(out, dur, bpm=120, seed=4):
     mix = mix[:int(SR * dur)]; fade = int(SR * 1.5); mix[-fade:] *= np.linspace(1, 0, fade)
     _write(out, mix / (np.max(np.abs(mix)) + 1e-9) * 0.8); return out
 
+def music_lofi(out, dur, bpm=84, seed=5):
+    """base LO-FI (5/12/2026, per variare: Salvatore ha chiesto una musica mai usata): accordi jazz morbidi in stile piano elettrico
+    con tremolo, batteria rilassata con lo swing, basso caldo e il fruscio del vinile sotto. Calma e «da studio»:
+    per DM, lezioni, mindset."""
+    beat = 60 / bpm; n = int(SR * (dur + 1)); mix = np.zeros(n); r = random.Random(seed)
+    def add(sig, at, g=1.0):
+        i = int(at * SR); j = min(n, i + len(sig))
+        if i < n and j > i: mix[i:j] += g * sig[:j - i]
+    def keys(freqs, d):
+        t = np.arange(int(SR * d)) / SR; env = np.exp(-t * 1.6) * (1 - np.exp(-t * 60))
+        trem = 1 + 0.18 * np.sin(2 * np.pi * 5.5 * t); sig = sum(np.sin(2 * np.pi * f * t) + 0.25 * np.sin(4 * np.pi * f * t) for f in freqs)
+        return sig * env * trem / len(freqs)
+    prog = [[-9, -5, -2, 2], [-14, -10, -7, -3], [-12, -8, -5, -1], [-7, -3, 0, 4]]; bar = 4 * beat; sw = beat * 0.16
+    for b in range(int(dur / bar) + 2):
+        t0 = b * bar; ch = prog[b % 4]
+        add(keys([_hz(s) for s in ch], bar * 0.95), t0, 0.5); add(keys([_hz(s + 12) for s in ch[1:]], beat * 1.2), t0 + 2.5 * beat + sw, 0.22)
+        add(_note(_hz(ch[0] - 24), beat * 1.6, 'bass'), t0, 0.45); add(_note(_hz(ch[2] - 24), beat * 0.9, 'bass'), t0 + 2.5 * beat + sw, 0.35)
+        if b > 0:
+            add(_kick(), t0, 0.6); add(_kick(), t0 + 2.5 * beat + sw, 0.45); add(_snare(), t0 + beat, 0.32); add(_snare(), t0 + 3 * beat, 0.32)
+            for k in range(8): add(_hat(False), t0 + k * beat / 2 + (sw if k % 2 else 0), 0.22 if k % 2 else 0.3)
+    crackle = np.zeros(n); rr = np.random.RandomState(seed)
+    idx = rr.randint(0, n, int(dur * 40)); crackle[idx] = rr.uniform(-0.25, 0.25, len(idx))
+    mix += crackle + 0.012 * rr.randn(n)
+    mix = mix[:int(SR * dur)]; fade = int(SR * 1.5); mix[-fade:] *= np.linspace(1, 0, fade)
+    _write(out, mix / (np.max(np.abs(mix)) + 1e-9) * 0.75); return out
+
 def _write(path, x):
     x = np.clip(x, -1, 1); d = (x * 32767).astype(np.int16)
     with wave.open(path, 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(d.tobytes())

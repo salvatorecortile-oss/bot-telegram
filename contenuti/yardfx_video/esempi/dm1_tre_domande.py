@@ -1,12 +1,13 @@
 """Rispondo ai vostri DM #1 — le 3 domande (dom 6/12/2026). Struttura in 8 pezzi. Voce Speechify «salvatore» (accelerata 8%).
-Metafora unica: la CHAT. Ogni domanda arriva come un messaggio (bolla) e le risposte si costruiscono sotto. Base S.music 'positivo'.
+Metafora unica: la CHAT. Ogni domanda arriva come un messaggio (bolla) e le risposte si costruiscono sotto. Base nuova S.music_lofi.
+Voce: nello script «acca uno», «emme quindici»… (letti chiari), poi uniti in H1/M15 nei sottotitoli. Sfondi rifatti il 5/12 su richiesta: poster scuro, progetto, raggi oro, nero-rosso, notte.
 1 HOOK     CHAT       T0    3 bolle che arrivano con i puntini «sta scrivendo» · le 3 DOMANDE · IN PRIVATO
-2 INTRO    POSTER     T13   se stai INIZIANDO · le 3 cose da sapere · PRIMA di aprire un'operazione
-3 CORPO    QUADERNO   T26   bolla «Da dove inizio?» · 1 UNA SOLA STRATEGIA · 2 CONTO DEMO (soldi finti) · 3 DIARIO
-4 LOOP     NOTTE      T56   la seconda · scudo · PROTEGGE IL CONTO
+2 INTRO    POSTER SCURO   T13   se stai INIZIANDO · le 3 cose da sapere · PRIMA di aprire un'operazione
+3 CORPO    PROGETTO   T26   bolla «Da dove inizio?» · 1 UNA SOLA STRATEGIA · 2 CONTO DEMO (soldi finti) · 3 DIARIO
+4 LOOP     RAGGI ORO    T56   la seconda · scudo · PROTEGGE IL CONTO
 5 CORPO    TERMINALE  T66   bolla «Quanto rischiare?» · REGOLA DELL'1% · 1.000 € -> max 10 € · lo STOP LOSS decide i LOTTI
-6 LOOP     RAGGI BLU  T107  la terza · CONFONDE · quasi tutti
-7 CORPO    PROGETTO   T113  bolla «Quale time frame?» · DIREZIONE = grande, ENTRATA = piccolo · H4 -> H1 · H1 -> M15 · M15 -> M5
+6 LOOP     NERO-ROSSO T107  la terza · CONFONDE · quasi tutti
+7 CORPO    NOTTE   T113  bolla «Quale time frame?» · DIREZIONE = grande, ENTRATA = piccolo · H4 -> H1 · H1 -> M15 · M15 -> M5
 8 CTA      CHAT       T151  se ti è stata UTILE + 4 paletti (commenta DOMANDA)"""
 import sys, os, math, json, random
 sys.path.insert(0, '/home/user/bot-telegram/contenuti/yardfx_video'); import yardfx as Y; import suoni as S
@@ -56,37 +57,36 @@ ev(0, 'bubble', 0.8); ev(0.25, 'bubble', 0.7); ev(0.5, 'bubble', 0.7); ev(0.1, '
 
 # 2 INTRO
 def s2(t):
-    img = Y.poster_bg(t)
-    img = SP(img, lambda b: title(b, [('se stai', 'serif', 100, Y.INK), ('INIZIANDO', 'big', 130, Y.GOLDK)], 480), t, T(13), enter='drop', idle='float', seed=5)
-    img = Y.word_stack(img, [('le tre cose da', 'small', T(16)), ('SAPERE', 'big', T(21))], CX, 640, t)
+    img = Y.poster_bg(t, dark=True)
+    img = SP(img, lambda b: title(b, [('se stai', 'serif', 100, Y.WHITE), ('INIZIANDO', 'big', 130, Y.GOLD)], 480), t, T(13), enter='drop', idle='float', seed=5)
+    img = Y.word_stack(img, [('le tre cose da', 'small', T(16)), ('SAPERE', 'big', T(21))], CX, 640, t, Y.WHITE, Y.GOLD)
     img = SP(img, lambda b: Y.stamp(b, "PRIMA DI APRIRE UN'OPERAZIONE", (CX, 1060), 54, Y.RED, -4), t, T(22), enter='stamp', idle='wobble', seed=6, dur=0.3, amp=0.4)
     img = Y.camera(img, t, CUTS[1], punches=[T(15), T(21), T(22)], shakes=[T(22)], push=0.04)
-    return Y.color_flash(img, t, [T(22)], Y.RED, 0.12, 0.25), False
+    return Y.color_flash(img, t, [T(22)], Y.RED, 0.12, 0.25), True
 ev(CUTS[1], 'whoosh', 0.6); ev(T(13), 'pop'); ev(T(15), 'pop_hi', 0.5); ev(T(16), 'swoosh_up', 0.4); ev(T(21), 'boom', 0.5); ev(T(22), 'stamp')
 
 # 3 CORPO domanda 1
 def s3(t):
-    img = Y.grid_paper(); d = ImageDraw.Draw(img)
-    bubble(d, 'Da dove inizio?', 300, Y.ease((t - T(26)) / 0.3), dark=False)
-    Y.number_badge(d, 1, (Y.SAFE_X1 - 40, 300), Y.ease((t - T(26)) / 0.3), Y.GOLDK)
+    img = Y.blueprint_bg(t); d = ImageDraw.Draw(img)
+    bubble(d, 'Da dove inizio?', 300, Y.ease((t - T(26)) / 0.3))
+    Y.number_badge(d, 1, (Y.SAFE_X1 - 40, 300), Y.ease((t - T(26)) / 0.3), Y.GOLD)
     steps = [(T(31), 'UNA SOLA', 'strategia base', T(34)), (T(36), 'CONTO DEMO', 'cioè con soldi finti', T(41)), (T(49), 'UN DIARIO', 'per ogni operazione', T(52))]
     for k, (t0, a_, b_, t1) in enumerate(steps):
         if t < t0: continue
         y = 520 + k * 290; a = Y.ease((t - t0) / 0.4)
-        Y.circle(d, Y.SAFE_X0 + 60, y, 46, 46, a, Y.GOLDK, 6, 10 + k); d.text((Y.SAFE_X0 + 60, y), str(k + 1), font=Y.F(Y.BIG, 60), fill=Y.GOLDK, anchor='mm')
-        d.text((Y.SAFE_X0 + 140, y - 20), a_, font=Y.F(Y.BIG, 86), fill=Y.INK, anchor='lm')
-        if t > t1: Y.hand(d, b_, (Y.SAFE_X0 + 140, y + 60), 56, Y.MUTE, Y.ease((t - t1) / 0.6), anchor='lm')
+        Y.circle(d, Y.SAFE_X0 + 60, y, 46, 46, a, Y.GOLD, 6, 10 + k); d.text((Y.SAFE_X0 + 60, y), str(k + 1), font=Y.F(Y.BIG, 60), fill=Y.GOLD, anchor='mm')
+        d.text((Y.SAFE_X0 + 140, y - 20), a_, font=Y.F(Y.BIG, 86), fill=CH, anchor='lm')
+        if t > t1: Y.hand(d, b_, (Y.SAFE_X0 + 140, y + 60), 56, (160, 195, 235), Y.ease((t - t1) / 0.6), anchor='lm')
     if t > T(46): d.text((Y.SAFE_X0 + 140 + 520, 810 - 20), 'ALMENO 1 MESE', font=Y.F(Y.COND, 40), fill=Y.RED, anchor='mm') if False else None
     if t > T(46): Y.stamp(img, 'ALMENO UN MESE', (CX, 1330), 64, Y.RED, -5)
     img = Y.camera(img, t, CUTS[2], punches=[T(30), T(33), T(40), T(48), T(55)], shakes=[T(55)], push=0.04)
-    return Y.color_flash(img, t, [T(33), T(55)], Y.GOLD, 0.1, 0.22), False
+    return Y.color_flash(img, t, [T(33), T(55)], Y.GOLD, 0.1, 0.22), True
 ev(CUTS[2], 'swipe'); ev(T(26), 'bubble'); ev(T(30), 'pop_hi', 0.5); ev(T(31), 'click', 0.6); ev(T(33), 'pop'); ev(T(36), 'click', 0.6); ev(T(40), 'pop'); ev(T(41), 'swoosh_up', 0.4); ev(T(46), 'stamp', 0.6)
 ev(T(49), 'click', 0.6); ev(T(52), 'pop'); ev(T(55), 'ding', 0.6)
 
 # 4 LOOP
 def s4(t):
-    img = Y.night_bg(t); img = Y.light_beams(img, t); img = Y.dust(img, t, 45, 3, Y.GOLD, 45)
-    img = Y.spotlight(img, CX, 80, 1000, 600, 55)
+    img = Y.sunburst_bg(t); img = Y.dust(img, t, 45, 3, Y.GOLD, 45)
     img = SP(img, lambda b: title(b, [('ma la', 'serif', 90, Y.WHITE), ('SECONDA', 'big', 130, Y.GOLD)], 420), t, T(56), enter='drop', idle='float', seed=7)
     if t > T(63):
         img = Y.pulse_rings(img, CX, 760, t - T(63), Y.GREEN, 1.3, 3, 300)
@@ -122,7 +122,7 @@ ev(CUTS[4], 'swipe'); ev(T(66), 'bubble'); ev(T(70), 'pop_hi', 0.5); ev(T(74), '
 
 # 6 LOOP
 def s6(t):
-    img = Y.sunburst_bg(t, col=(20, 50, 120), col2=(8, 14, 34)); img = Y.dust(img, t, 40, 5, Y.ICE, 40)
+    img = Y.red_silhouette_bg(t)
     img = SP(img, lambda b: title(b, [('e la', 'serif', 90, Y.WHITE), ('TERZA', 'big', 140, Y.GOLD)], 500), t, T(107), enter='drop', idle='float', seed=15)
     img = Y.letter_rise(img, 'CONFONDE', (CX, 720), 150, Y.WHITE, t, T(110))
     img = SP(img, lambda b: title(b, [('quasi', 'serif', 80, Y.WHITE), ('TUTTI', 'big', 110, Y.RED)], 920), t, T(111), enter='pop', idle='wobble', seed=16, amp=0.5)
@@ -133,7 +133,7 @@ ev(CUTS[5], 'boom', 0.5); ev(T(107), 'swoosh_up', 0.4); ev(T(109), 'pop'); ev(T(
 # 7 CORPO domanda 3
 PAIRS = [('H4', 'H1', T(134), T(136)), ('H1', 'M15', T(140), T(142)), ('M15', 'M5', T(146), T(148))]
 def s7(t):
-    img = Y.blueprint_bg(t); d = ImageDraw.Draw(img)
+    img = Y.night_bg(t); img = Y.light_beams(img, t + 2, n=2, strength=16); img = Y.dust(img, t, 40, 13, Y.GOLD, 40); d = ImageDraw.Draw(img)
     bubble(d, 'Quale time frame?', 300, Y.ease((t - T(113)) / 0.3))
     Y.number_badge(d, 3, (Y.SAFE_X1 - 40, 300), Y.ease((t - T(113)) / 0.3), Y.GOLD)
     if t > T(117): d.text((Y.SAFE_X0 + 120, 450), 'DIREZIONE', font=Y.F(Y.COND, 46), fill=Y.GOLD, anchor='mm')
@@ -207,7 +207,7 @@ if __name__ == '__main__':
     elif m == 'outro':
         enc(os.path.join(D, 'outro_tt.mp4' if TIKTOK else 'outro_ig.mp4'), int(CUTS[-2] * Y.FPS), int(DUR * Y.FPS))
     elif m == 'mix':
-        S.music(os.path.join(D, 'base.wav'), DUR, 98, 'positivo')
+        S.music_lofi(os.path.join(D, 'base.wav'), DUR, 84)
         a = S.mix(os.path.join(D, 'audio.m4a'), DUR, voce=os.path.join(D, 'voce.mp3'), musica=os.path.join(D, 'base.wav'), eventi=EV, music_db=-17)
         for tag in ['ig', 'tt']:
             lst = os.path.join(D, f'list_{tag}.txt'); open(lst, 'w').write(f"file 'main.mp4'\nfile 'outro_{tag}.mp4'\n")
