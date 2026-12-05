@@ -213,6 +213,25 @@ def music_synth(out, dur, bpm=100, seed=6):
     mix = mix[:int(SR * dur)]; fade = int(SR * 1.5); mix[-fade:] *= np.linspace(1, 0, fade)
     _write(out, mix / (np.max(np.abs(mix)) + 1e-9) * 0.8); return out
 
+def music_clock(out, dur, bpm=88, seed=7):
+    """base CONTO ALLA ROVESCIA (9/12/2026, per le news con orario): tic-tac di orologio, cassa a battito di cuore
+    (due colpi ravvicinati), drone scuro in minore e campanelle alte rade. Tensione pulita sotto la voce, senza rullante."""
+    beat = 60 / bpm; n = int(SR * (dur + 1)); mix = np.zeros(n); r = random.Random(seed)
+    def add(sig, at, g=1.0):
+        i = int(at * SR); j = min(n, i + len(sig))
+        if i < n and j > i: mix[i:j] += g * sig[:j - i]
+    prog = [[-12, -9, -5], [-16, -12, -9], [-14, -10, -7], [-17, -13, -10]]; bar = 4 * beat
+    for b in range(int(dur / bar) + 2):
+        t0 = b * bar; ch = prog[b % 4]
+        for s_ in ch: add(_note(_hz(s_ - 12), bar * 1.05, 'pad'), t0, 0.22)
+        add(_note(_hz(ch[0] - 24), bar * 0.9, 'bass'), t0, 0.35)
+        for k in range(8): add(_hat(k % 2 == 1), t0 + k * beat / 2, 0.16 if k % 2 else 0.24)
+        if b > 0:
+            for k in (0, 2): add(_kick(), t0 + k * beat, 0.75); add(_kick(), t0 + k * beat + 0.22, 0.45)
+        for k in range(2): add(_note(_hz(ch[r.randrange(3)] + 36), beat * 2, 'pluck'), t0 + r.choice([1, 1.5, 3, 3.5]) * beat, 0.12)
+    mix = mix[:int(SR * dur)]; fade = int(SR * 1.5); mix[-fade:] *= np.linspace(1, 0, fade)
+    _write(out, mix / (np.max(np.abs(mix)) + 1e-9) * 0.8); return out
+
 def _write(path, x):
     x = np.clip(x, -1, 1); d = (x * 32767).astype(np.int16)
     with wave.open(path, 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(d.tobytes())
