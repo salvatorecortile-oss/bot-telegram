@@ -232,6 +232,27 @@ def music_clock(out, dur, bpm=88, seed=7):
     mix = mix[:int(SR * dur)]; fade = int(SR * 1.5); mix[-fade:] *= np.linspace(1, 0, fade)
     _write(out, mix / (np.max(np.abs(mix)) + 1e-9) * 0.8); return out
 
+def music_keys(out, dur, bpm=82, seed=8):
+    """base TASTIERA (11/12/2026, per i video «Fuffa vs realtà» e i numeri): accordi spezzati tipo pianoforte elettrico,
+    basso morbido, cassa leggera sull'1 e sul 3, charleston in ottavi molto basso. Seria ma calda, lascia spazio alla voce."""
+    beat = 60 / bpm; n = int(SR * (dur + 1)); mix = np.zeros(n); r = random.Random(seed)
+    def add(sig, at, g=1.0):
+        i = int(at * SR); j = min(n, i + len(sig))
+        if i < n and j > i: mix[i:j] += g * sig[:j - i]
+    def key(freq, d):
+        t = _t(d); return (np.sin(2 * np.pi * freq * t) + 0.35 * np.sin(4 * np.pi * freq * t) + 0.12 * np.sin(6 * np.pi * freq * t)) * np.exp(-t * 2.6) * np.minimum(1, t / 0.004) * 0.3
+    prog = [[-9, -5, -2, 3], [-14, -10, -7, -2], [-12, -9, -5, 0], [-16, -12, -9, -5]]; bar = 4 * beat
+    for b in range(int(dur / bar) + 2):
+        t0 = b * bar; ch = prog[b % 4]
+        for k, s_ in enumerate(ch): add(key(_hz(s_), bar), t0 + k * 0.03, 0.32)
+        for k, s_ in enumerate([ch[1], ch[2], ch[3], ch[2]]): add(key(_hz(s_ + 12), beat * 1.5), t0 + (k + 0.5) * beat, 0.14)
+        add(_note(_hz(ch[0] - 24), bar * 0.8, 'bass'), t0, 0.3)
+        if b > 0:
+            add(_kick(), t0, 0.55); add(_kick(), t0 + 2 * beat, 0.4)
+            for k in range(8): add(_hat(k % 2 == 1), t0 + k * beat / 2, 0.12)
+    mix = mix[:int(SR * dur)]; fade = int(SR * 1.5); mix[-fade:] *= np.linspace(1, 0, fade)
+    _write(out, mix / (np.max(np.abs(mix)) + 1e-9) * 0.8); return out
+
 def _write(path, x):
     x = np.clip(x, -1, 1); d = (x * 32767).astype(np.int16)
     with wave.open(path, 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(d.tobytes())
