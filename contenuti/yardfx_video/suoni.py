@@ -193,6 +193,26 @@ def music_lofi(out, dur, bpm=84, seed=5):
     mix = mix[:int(SR * dur)]; fade = int(SR * 1.5); mix[-fade:] *= np.linspace(1, 0, fade)
     _write(out, mix / (np.max(np.abs(mix)) + 1e-9) * 0.75); return out
 
+def music_synth(out, dur, bpm=100, seed=6):
+    """base SYNTHWAVE (5/12/2026, per variare): cassa dritta, rullante largo sul 2 e sul 4, basso pulsante in ottavi,
+    arpeggio brillante in sedicesimi e accordi lunghi anni '80. Energica ma pulita: per anteprime e news con tensione."""
+    beat = 60 / bpm; n = int(SR * (dur + 1)); mix = np.zeros(n)
+    def add(sig, at, g=1.0):
+        i = int(at * SR); j = min(n, i + len(sig))
+        if i < n and j > i: mix[i:j] += g * sig[:j - i]
+    prog = [[-12, -9, -5], [-16, -12, -9], [-19, -15, -12], [-14, -10, -7]]; bar = 4 * beat
+    for b in range(int(dur / bar) + 2):
+        t0 = b * bar; ch = prog[b % 4]; intro = b == 0
+        for s in ch: add(_note(_hz(s + 12), bar, 'pad'), t0, 0.16)
+        for k in range(8): add(_note(_hz(ch[0] - 12), beat * 0.45, 'bass'), t0 + k * beat / 2, 0.32)
+        for k in range(16): add(_note(_hz(ch[k % 3] + 24 + (12 if k % 8 == 7 else 0)), beat * 0.22, 'pluck'), t0 + k * beat / 4, 0.08)
+        if not intro:
+            for k in range(4): add(_kick(), t0 + k * beat, 0.7)
+            add(_snare(), t0 + beat, 0.45); add(_snare(), t0 + 3 * beat, 0.45)
+            for k in range(8): add(_hat(k % 2 == 1), t0 + k * beat / 2, 0.22)
+    mix = mix[:int(SR * dur)]; fade = int(SR * 1.5); mix[-fade:] *= np.linspace(1, 0, fade)
+    _write(out, mix / (np.max(np.abs(mix)) + 1e-9) * 0.8); return out
+
 def _write(path, x):
     x = np.clip(x, -1, 1); d = (x * 32767).astype(np.int16)
     with wave.open(path, 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(d.tobytes())
