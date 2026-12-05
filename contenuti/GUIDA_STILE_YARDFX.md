@@ -86,3 +86,8 @@ Sono in `yardfx_video/README.md`. I formati coperti sono: news, reazione, antepr
 ## Video modello analizzati (9 nov 2026)
 r601 quaderno disegnato · v1 icone cinematografiche · v2 interfacce e timbri · v3 capitoli numerati e tendina circolare ·
 v4 numeri luminosi e linea del tempo · v5 contatori e capitoli · v6 trading educativo con zone e banner · v7 pulito editoriale.
+
+### Correzioni di Salvatore (5/12/2026, Strategia #9)
+- Si scrive **retest** (termine inglese usato da tutti i trader), mai «ritest».
+- **H1 detto chiaro, tutto di fila**: nello script si scrive «acca uno», ma dopo la generazione controlla che tra «acca» e «uno» non ci sia una pausa; se c'è, tagliala dall'audio (silenzio tra la fine di «acca» e l'inizio di «uno») prima di montare.
+- Due scritte non devono mai stare una sopra l'altra: quando arriva la nuova (es. TREND RIALZISTA), la vecchia (DIREZIONE) deve essere già sparita. Le pillole piene con il testo scuro vanno disegnate opache (non con `Y.sprite`, che rende trasparenti le lettere scure e lascia vedere cosa c'è sotto).

@@ -1,14 +1,14 @@
-"""Strategia base #9: rottura e ritest — voce Speechify «salvatore» (pause accorciate + accelerata 14%), esce mar 8/12/2026 ore 10.
+"""Strategia base #9: rottura e retest — voce Speechify «salvatore» (pause accorciate + accelerata 14%), esce mar 8/12/2026 ore 10.
 VARIATO: mondo principale QUADERNO (carta a quadretti) alternato al TERMINALE, base S.music 'positivo' (non usata negli ultimi 6 video),
 transizioni tendina / sfocatura / strisciata verticale / zoom / carta strappata. Metafora: il pallino d'oro che rompe il livello e TORNA a toccarlo.
 S1 QUADERNO  T0    la ROTTURA non si compra (linea a mano che sfonda il livello, timbro) · si compra il RITORNO (pallino che torna sul livello)
-S2 NOTTE     T9    strategia base #9 + 9 candeline · ROTTURA e RITEST · QUANDO COMPRARE / QUANDO VENDERE · passo per passo 1-2-3
+S2 NOTTE     T9    strategia base #9 + 9 candeline · ROTTURA e RETEST · QUANDO COMPRARE / QUANDO VENDERE · passo per passo 1-2-3
 S3 TERMINALE T24   grafico H1: TIME FRAME H1 · DIREZIONE · massimi e minimi crescenti (badge) · TREND RIALZISTA · decrescenti TREND RIBASSISTA · RESISTENZA / SUPPORTO toccati più volte
 S4 NERO-ROSSO T57  il momento GIUSTO per ENTRARE · NON È QUELLO CHE PENSI
-S5 TERMINALE T68   PER COMPRARE (blocco verde): M15 chiude sopra la resistenza · ROTTURA · NON ENTRO · RITEST · CANDELA VERDE · BUY A MERCATO · SL sotto · TP 2 volte il rischio
-S6 QUADERNO  T118  PER VENDERE (blocco rosso) disegnato a mano: rompe il supporto · RITEST dal basso · CANDELA ROSSA · SELL A MERCATO · SL sopra · TP 2 volte
+S5 TERMINALE T68   PER COMPRARE (blocco verde): M15 chiude sopra la resistenza · ROTTURA · NON ENTRO · RETEST · CANDELA VERDE · BUY A MERCATO · SL sotto · TP 2 volte il rischio
+S6 QUADERNO  T118  PER VENDERE (blocco rosso) disegnato a mano: rompe il supporto · RETEST dal basso · CANDELA ROSSA · SELL A MERCATO · SL sopra · TP 2 volte
 S7 RAGGI ROSSI T162 c'è una TRAPPOLA · QUASI TUTTI
-S8 TERMINALE -> QUADERNO T171  ENTRO QUI? falsa rottura · STOP · come EVITARLA: ✓ ritest ✓ candela di conferma ✗ H1 laterale = non operare
+S8 TERMINALE -> QUADERNO T171  ENTRO QUI? falsa rottura · STOP · come EVITARLA: ✓ retest ✓ candela di conferma ✗ H1 laterale = non operare
 S9 NOTTE     T205  SALVALO · se ti è stata UTILE + 4 paletti (commenta CHECKLIST) · outro"""
 import sys, os, math, json, random
 sys.path.insert(0, '/home/user/bot-telegram/contenuti/yardfx_video'); import yardfx as Y; import suoni as S
@@ -44,6 +44,13 @@ def block(d, s, col, y=300):
     f = Y.F(Y.BIG, 74); tw = d.textlength(s, font=f)
     d.rounded_rectangle((CX - tw / 2 - 34, y - 56, CX + tw / 2 + 34, y + 56), radius=18, fill=col); d.text((CX, y), s, font=f, fill=Y.DARK, anchor='mm')
 
+def solid_pill(img, s, y, col, t, t0, size=62):
+    """pillola piena e opaca (niente buchi trasparenti nelle lettere): entra crescendo con rimbalzo e poi pulsa"""
+    a = min(1, (t - t0) / 0.35); sc = (0.3 + 0.7 * Y.back(a)) * (1 + 0.025 * math.sin((t - t0) * 3.2))
+    sz = max(8, int(size * sc)); d = ImageDraw.Draw(img); f = Y.F(Y.COND, sz); tw = d.textlength(s, font=f); h = sz * 0.8
+    d.rounded_rectangle((CX - tw / 2 - 26 * sc, y - h, CX + tw / 2 + 26 * sc, y + h), radius=int(h), fill=col)
+    d.text((CX, y), s, font=f, fill=Y.DARK, anchor='mm')
+
 # ---------- S1 QUADERNO: la rottura non si compra, si compra il ritorno ----------
 LV1 = 900
 P1 = [(140, 1300), (250, 1120), (320, 1180), (430, 960), (500, 1020), (600, 760), (700, 640)]
@@ -74,7 +81,7 @@ def s2(t):
     for k in range(9):
         if t > T(11) + k * 0.05: img = SP(img, lambda b, k=k: Y.gold_candle(b, 200 + k * 46, 380, 470, 395 + k * 3, 445, 26, 1), t, T(11) + k * 0.05, enter='drop', idle='float', seed=40 + k)
     img = SP(img, lambda b: Y.glow_text(b, '#9', (760, 420), 120, Y.GOLD), t, T(12), enter='spin', idle='breathe', seed=8)
-    img = SP(img, lambda b: title(b, [('ROTTURA', 'big', 120, Y.WHITE), ('e', 'serif', 90, Y.MUTE), ('RITEST', 'big', 120, Y.GOLD)], 640), t, T(13), enter='pop', idle='float', seed=9)
+    img = SP(img, lambda b: title(b, [('ROTTURA', 'big', 120, Y.WHITE), ('e', 'serif', 90, Y.MUTE), ('RETEST', 'big', 120, Y.GOLD)], 640), t, T(13), enter='pop', idle='float', seed=9)
     img = SP(img, lambda b: Y.pill(ImageDraw.Draw(b), 'QUANDO COMPRARE', (CX, 840), Y.GREEN, 52), t, T(16), enter='left', idle='float', seed=10)
     img = SP(img, lambda b: Y.pill(ImageDraw.Draw(b), 'QUANDO VENDERE', (CX, 970), Y.RED, 52), t, T(19), enter='right', idle='float', seed=11)
     d = ImageDraw.Draw(img)
@@ -101,20 +108,20 @@ def s3(t):
     py = Y.candles_chart(img, CS3, B3, 5, 66, Y.ease((t - CUTS[2]) / 1.2), levels=lv)
     d = ImageDraw.Draw(img); step = (B3[2] - B3[0]) / len(CS3); xx = lambda i: B3[0] + 12 + i * step
     lab(d, 'TIME FRAME H1', 870, 470, Y.GOLD, size=40) if t > T(27) else None
-    img = SP(img, lambda b: Y.key_box(ImageDraw.Draw(b), 'DIREZIONE', (CX, 330), 76, Y.ease((t - T(30)) / 0.35)), t, T(30), enter='pop', idle='breathe', seed=13) if t < T(37) else img
+    img = SP(img, lambda b: Y.key_box(ImageDraw.Draw(b), 'DIREZIONE', (CX, 330), 76, Y.ease((t - T(30)) / 0.35)), t, T(30), enter='pop', idle='breathe', seed=13) if t < T(36) else img
     d = ImageDraw.Draw(img)
     if T(31) < t < T(40):
         for k, (i, hi) in enumerate([(2, 1), (7, 1), (12, 1), (4, 0), (9, 0), (14, 0)]):
             c = CS3[i - 1] if hi else CS3[i - 1]; y = py(CS3[i - 1]['h']) - 40 if hi else py(CS3[i - 1]['l']) + 40
             tt = T(31) + 0.15 * k if hi else T(33) + 0.15 * (k - 3)
             Y.number_badge(d, (k % 3) + 1, (xx(i - 1), y), Y.ease((t - tt) / 0.3), Y.GREEN if hi else Y.ICE)
-    if T(36) <= t < T(37): img = SP(img, lambda b: Y.pill(ImageDraw.Draw(b), 'TREND RIALZISTA', (CX, 330), Y.GREEN, 62, True), t, T(36), enter='pop', idle='breathe', seed=14)
+    if T(36) <= t < T(37): solid_pill(img, 'TREND RIALZISTA', 330, Y.GREEN, t, T(36))
     if T(37) <= t < T(40):
         def mini(b):
             dd = ImageDraw.Draw(b); dd.rounded_rectangle((560, 560, 870, 820), radius=20, fill=Y.CARD, outline=Y.RED, width=3)
             Y.stroke(dd, [(590, 600), (650, 700), (690, 660), (750, 760), (790, 720), (850, 800)], Y.ease((t - T(37)) / 0.5), Y.RED, 6, seed=15); return b
         img = SP(img, mini, t, T(37), enter='pop', idle='float', seed=16)
-        img = SP(img, lambda b: Y.pill(ImageDraw.Draw(b), 'TREND RIBASSISTA', (CX, 330), Y.RED, 62, True), t, T(39), enter='pop', idle='breathe', seed=17)
+        if t >= T(39): solid_pill(img, 'TREND RIBASSISTA', 330, Y.RED, t, T(39))
     if t >= T(40):
         img = SP(img, lambda b: title(b, [('il', 'serif', 64, Y.MUTE), ('LIVELLO', 'big', 84, Y.WHITE)], 330), t, T(40), enter='drop', idle='float', seed=18)
         d = ImageDraw.Draw(img)
@@ -171,13 +178,13 @@ def s5(t):
     if T(82) <= t < T(86): img = Y.pulse_rings(img, xx(11), py(68), t - T(82), Y.GOLD, 1.0, 2, 70, 3); d = ImageDraw.Draw(img); Y.tag_pointer(d, 'ROTTURA', (xx(11), py(69)), (xx(11) - 60, py(90)), Y.ease((t - T(82)) / 0.3))
     if T(84) <= t < T(88):
         Y.stroke(d, [(xx(12) - 40, py(78)), (xx(12) + 40, py(64))], Y.ease((t - T(84)) / 0.2), Y.RED, 9, seed=22); Y.stroke(d, [(xx(12) + 40, py(78)), (xx(12) - 40, py(64))], Y.ease((t - T(84) - 0.1) / 0.2), Y.RED, 9, seed=23)
-    if t > T(93): img = Y.pulse_rings(img, xx(14), py(60), t - T(93), Y.GOLD, 1.2, 2, 60, 3); d = ImageDraw.Draw(img); Y.tag_pointer(d, 'RITEST', (xx(14), py(59.6)), (xx(14) - 120, py(40)), Y.ease((t - T(88)) / 0.3))
+    if t > T(93): img = Y.pulse_rings(img, xx(14), py(60), t - T(93), Y.GOLD, 1.2, 2, 60, 3); d = ImageDraw.Draw(img); Y.tag_pointer(d, 'RETEST', (xx(14), py(59.6)), (xx(14) - 120, py(40)), Y.ease((t - T(88)) / 0.3))
     if t > T(100): Y.tag_pointer(d, 'CANDELA VERDE', (xx(15), py(70)), (xx(15) - 110, py(84)), Y.ease((t - T(100)) / 0.3), Y.GREEN)
     if t > T(103): lab(d, 'BUY A MERCATO', x1, py(70) + 34, Y.WHITE, size=32)
     d.text((x0 + 4, y1 + 22), 'esempio didattico · XAUUSD M15', font=Y.F(Y.MONO, 22), fill=Y.MUTE, anchor='lm')
     img = SP(img, lambda b: block(ImageDraw.Draw(b), 'PER COMPRARE', Y.GREEN, 300), t, T(68), enter='drop', idle='float', seed=24)
     if t > T(70): img = SP(img, lambda b: title(b, [('trend', 'serif', 54, Y.MUTE), ('RIALZISTA', 'big', 60, Y.GREEN), ('+', 'serif', 54, Y.MUTE), ('M15', 'big', 60, Y.GOLD)], 420), t, T(70), enter='rise', idle='float', seed=25) if t < T(86) else img
-    if t >= T(86): img = SP(img, lambda b: title(b, [('aspetto il', 'serif', 56, Y.MUTE), ('RITEST', 'big', 66, Y.GOLD)], 420), t, T(86), enter='rise', idle='float', seed=26)
+    if t >= T(86): img = SP(img, lambda b: title(b, [('aspetto il', 'serif', 56, Y.MUTE), ('RETEST', 'big', 66, Y.GOLD)], 420), t, T(86), enter='rise', idle='float', seed=26)
     if T(84) <= t < T(86): img = SP(img, lambda b: Y.stamp(b, 'NON ENTRO', (CX, 1440), 90, Y.RED, -4), t, T(84), enter='stamp', idle='wobble', seed=27, dur=0.3, amp=0.4)
     img = Y.camera(img, t, CUTS[4], punches=[T(75), T(77), T(82), T(85), T(88), T(100), T(103), T(108), T(114)], shakes=[T(85), T(103)], push=0.035)
     img = Y.color_flash(img, t, [T(85)], Y.RED, 0.1, 0.2)
@@ -203,10 +210,10 @@ def s6(t):
     if t > T(132):
         Y.stroke(d, [(700, 1010), (750, 960), (790, 905)], Y.ease((t - T(133)) / 0.6), INK, 8, seed=30)
         if t > T(137): img = Y.pulse_rings(img, 790, LV6, t - T(137), Y.GOLDK, 1.1, 2, 70, 3); d = ImageDraw.Draw(img)
-        Y.hand(d, 'RITEST', (790, 680), 70, Y.GOLDK, Y.ease((t - T(132)) / 0.4))
+        Y.hand(d, 'RETEST', (790, 680), 70, Y.GOLDK, Y.ease((t - T(132)) / 0.4))
     if t > T(144): candle(d, 830, 905, 905 + 85 * Y.ease((t - T(144)) / 0.5), 895, 915 + 85 * Y.ease((t - T(144)) / 0.5), 30, Y.RED)
     if t > T(144) + 0.3: Y.hand(d, 'candela rossa', (660, 1200), 58, Y.RED, Y.ease((t - T(144) - 0.3) / 0.4))
-    if t > T(147): img = SP(img, lambda b: Y.pill(ImageDraw.Draw(b), 'SELL A MERCATO', (CX, 430), Y.RED, 50, True), t, T(147), enter='pop', idle='breathe', seed=31); d = ImageDraw.Draw(img)
+    if t > T(147): solid_pill(img, 'SELL A MERCATO', 430, Y.RED, t, T(147), 50); d = ImageDraw.Draw(img)
     if t > T(150):
         Y.stroke(d, [(560, 820), (890, 820)], Y.ease((t - T(150)) / 0.4), Y.RED, 6, seed=32)
         if t > T(152): Y.hand(d, 'STOP LOSS sopra', (885, 780), 54, Y.RED, Y.ease((t - T(152)) / 0.4), anchor='rm')
@@ -248,7 +255,7 @@ def s8(t):
         if t > T(173):
             img = Y.pulse_rings(img, xx(8), py(68), t - T(173), Y.GOLD, 1.0, 2, 70, 3); d = ImageDraw.Draw(img)
             Y.tag_pointer(d, 'ENTRO QUI?', (xx(8), py(69)), (xx(8) - 90, py(77)), Y.ease((t - T(173)) / 0.3))
-        if t > T(179): img = SP(img, lambda b: Y.pill(ImageDraw.Draw(b), 'FALSA ROTTURA', (CX, 420), Y.RED, 56, True), t, T(179), enter='pop', idle='wobble', seed=38, amp=0.5); d = ImageDraw.Draw(img)
+        if t > T(179): solid_pill(img, 'FALSA ROTTURA', 420, Y.RED, t, T(179), 56); d = ImageDraw.Draw(img)
         if t > T(181): dline(d, xx(8), x1, py(55), Y.RED, 1, 5); lab(d, 'STOP', x1, py(55) + 32, Y.RED, size=30)
         if t > T(186):
             Y.stroke(d, [(xx(11) - 40, py(62)), (xx(11) + 40, py(48))], Y.ease((t - T(186)) / 0.2), Y.RED, 9, seed=39); Y.stroke(d, [(xx(11) + 40, py(62)), (xx(11) - 40, py(48))], Y.ease((t - T(186) - 0.1) / 0.2), Y.RED, 9, seed=40)
@@ -257,7 +264,7 @@ def s8(t):
         return Y.color_flash(img, t, [T(187)], Y.RED, 0.15, 0.28), True
     img = Y.grid_paper()
     img = SP(img, lambda b: title(b, [('come', 'serif', 96, INK), ('EVITARLA', 'big', 124, Y.GREEN_K)], 330), t, T(188), enter='drop', idle='float', seed=42)
-    rows = [('aspetta il RITEST', T(190), True), ('la CANDELA DI CONFERMA', T(194), True), ('H1 laterale = NON OPERARE', T(198), False)]
+    rows = [('aspetta il RETEST', T(190), True), ('la CANDELA DI CONFERMA', T(194), True), ('H1 laterale = NON OPERARE', T(198), False)]
     for k, (s, tt, ok) in enumerate(rows):
         if t < tt: continue
         def row(b, s=s, tt=tt, ok=ok, k=k):
@@ -317,7 +324,7 @@ def enc(out, n0, n1):
     with Pool(4) as pool:
         for b in pool.imap(_f, range(n0, n1), chunksize=4): p.stdin.write(b)
     p.stdin.close(); p.wait()
-NAME = 'yardfx_strategia9_rottura_ritest'
+NAME = 'yardfx_strategia9_rottura_retest'
 if __name__ == '__main__':
     import subprocess
     m = sys.argv[1]
