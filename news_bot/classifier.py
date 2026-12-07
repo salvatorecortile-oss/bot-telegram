@@ -335,6 +335,33 @@ def config_topics():
     return config.NEWS_TOPICS
 
 
+# Solo notizie americane: se il titolo parla di un altro paese (o di sue istituzioni)
+# e non degli USA, la notizia viene scartata. Oro e dollaro "puri" (senza paesi nel
+# titolo, es. "Gold hits record high") restano: XAU e DXY sono prezzati in dollari.
+_FOREIGN = re.compile(
+    r"(?<![\w-])(china|chinese|beijing|pboc|yuan|hong kong|russia|russian|moscow|kremlin|putin|"
+    r"opec\+?|saudi|riyadh|aramco|iran|iranian|tehran|south pars|israel|israeli|gaza|hormuz|"
+    r"red sea|houthis?|yemen|iraq|kuwait|uae|qatar|libya|nigeria|venezuela|norway|"
+    r"india|indian|rbi|japan|japanese|boj|yen|tokyo|korea|korean|australia|australian|rba|"
+    r"europe|european|ecb|euro ?zone|euro|germany|german|france|french|italy|italian|"
+    r"britain|british|uk|u\.k\.|bank of england|boe|sterling|pound|swiss|switzerland|snb|"
+    r"canada|canadian|mexico|mexican|brazil|turkey|turkish|ukraine|ukrainian|"
+    r"singapore|dubai|london|shanghai|swiss franc|loonie|aussie)(?![\w-])"
+)
+_AMERICAN = re.compile(
+    r"(?<![\w-])(us|u\.s\.|usa|united states|american|america|fed|federal reserve|fomc|"
+    r"powell|treasury|treasuries|wall street|white house|trump|washington|dxy|dollar index|"
+    r"greenback|nonfarm|payrolls|jobs report|cpi|pce|jobless|eia|wti|nymex|comex|"
+    r"new york|texas|gulf of mexico|biden|congress|senate)(?![\w-])"
+)
+
+
+def is_american(title):
+    """False se il titolo parla di un altro paese e non degli USA."""
+    lower = title.lower()
+    return not _FOREIGN.search(lower) or bool(_AMERICAN.search(lower))
+
+
 def _topic(title):
     """
     Argomento della notizia per le ULTIM'ORA: 'oro', 'petrolio', 'dollaro',
@@ -344,20 +371,28 @@ def _topic(title):
     lower = title.lower()
     if not is_price_news(title):
         return None
+    name = None
     if _GOLD.search(lower) and (_GOLD_PRICE.search(lower) or not _GOLD_FALSE.search(lower)):
-        return "oro"
-    if _OIL.search(lower) and not _OIL_FALSE.search(lower):
-        return "petrolio"
-    if _DOLLAR.search(lower) and not _DOLLAR_FALSE.search(lower):
-        return "dollaro"
-    return None
+        name = "oro"
+    elif _OIL.search(lower) and not _OIL_FALSE.search(lower):
+        name = "petrolio"
+    elif _DOLLAR.search(lower) and not _DOLLAR_FALSE.search(lower):
+        name = "dollaro"
+    if name and not is_american(title):
+        # Notizia di un altro paese: passa solo se oro o dollaro fanno un movimento
+        # enorme (record storico, +/-4,5% o più), che conta comunque per XAU.
+        if not (name in ("oro", "dollaro") and market_move_level(title, name) == "critical"):
+            return None
+    return name
 
 
 # Movimenti forti di oro, petrolio e dollaro: "gold jumps 2%", "oil hits 3-month high"...
 _MOVE_VERB = (r"(rises?|rose|gains?|gained|jumps?|jumped|climbs?|climbed|surges?|surged|soars?|soared|"
               r"rall(?:y|ies|ied)|spikes?|spiked|advances?|adds?|up|"
               r"falls?|fell|drops?|dropped|slides?|slid|sinks?|sank|slumps?|slumped|plunges?|plunged|"
-              r"tumbles?|tumbled|crash(?:es|ed)?|loses?|lost|sheds?|down|declines?|declined)")
+              r"tumbles?|tumbled|crash(?:es|ed)?|loses?|lost|sheds?|down|declines?|declined|"
+              r"rising|gaining|jumping|climbing|surging|soaring|rallying|spiking|advancing|"
+              r"falling|dropping|sliding|sinking|slumping|plunging|tumbling|crashing|losing|declining)")
 # Percentuale SOLO se attaccata al verbo di movimento: "gold jumps 2%" sì,
 # "gold resists 5% Treasury yields" no (quel 5% è il livello dei rendimenti).
 _MOVE_PERCENT = re.compile(_MOVE_VERB + r"\s+(?:by\s+)?(?:more than\s+|over\s+|nearly\s+|almost\s+|about\s+)?"

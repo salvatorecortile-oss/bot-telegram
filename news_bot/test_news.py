@@ -42,8 +42,17 @@ def test_topics():
     t = classifier.topic
     assert t("Gold jumps 2% as Fed signals cuts") == "oro"
     assert t("Gold miners rally as bullion hits record") == "oro"
-    assert t("Oil surges 6% after attack on Saudi refinery") == "petrolio"
-    assert t("Houthis attack oil tankers in the Red Sea") == "petrolio"
+    assert t("WTI jumps 5% as US crude inventories plunge") == "petrolio"
+    assert t("Oil jumps 5% as US imposes new sanctions on Iran oil") == "petrolio"
+    # 7 dicembre: solo notizie americane
+    assert t("China's central bank adds gold to reserves in November as prices tumble") is None
+    assert t("Russia says OPEC+ will keep current oil output quotas through 2027") is None
+    assert t("Oil surges 6% after attack on Saudi refinery") is None
+    assert t("Houthis attack oil tankers in the Red Sea") is None
+    assert t("Dollar slides as yen jumps after BOJ hike") is None
+    assert t("Gold slips as ECB holds rates") is None
+    # ...ma un record dell'oro passa anche se nel titolo c'è un altro paese
+    assert t("Gold hits record high above $4,500 as Iran tensions escalate") == "oro"
     assert t("Dollar index hits 3-month high after strong jobs data") == "dollaro"
     assert t("Fed cuts rates by 50bp; dollar slides, gold jumps") == "oro"
     # 2 dicembre: notizie arrivate nel canale che NON dovevano partire
@@ -72,8 +81,8 @@ def test_real_headlines():
         ("Gold jumps 2% as dollar slides", 1, 1),
         ("Gold jumps 2% as dollar slides", 2, 2),
         ("Fed cuts rates by 50bp; dollar slides, gold jumps", 1, 1),
-        ("Oil surges 6% after attack on Saudi refinery", 1, 1),
-        ("OPEC+ agrees to cut output by 1 million barrels a day", 1, 1),
+        ("WTI jumps 5% as US crude inventories plunge", 1, 1),
+        ("Oil jumps 5% as US imposes new sanctions on Iran oil", 1, 1),
         ("Dollar index hits 3-month high after strong jobs data", 1, 1),
         ("DXY slides 1% after soft CPI", 1, 1),
         ("DXY slides 1% after soft CPI", 3, 3),
@@ -108,6 +117,10 @@ def test_december_3_examples():
         ("Gold resists 5% US Treasury yields as soft ADP data lifts gold price", "FXStreet"),
         ("Gold dips after rally as focus shifts to US jobs report", "Reuters"),
         ("Oil rises 1% as traders weigh supply", "Reuters"),
+        # 7 dicembre: notizie di altri paesi
+        ("China's central bank (PBOC) adds gold to reserves in November as prices tumble", "Bloomberg.com"),
+        ("Russia says OPEC+ will keep current oil output quotas through 2027", "Reuters"),
+        ("Oil extends two-day rally on intensifying clashes in Strait of Hormuz", "Bloomberg.com"),
         # 3 dicembre: articolo "di colore" con Hormuz nel titolo
         ("From Hormuz to Huang: the most mispronounced words of a difficult year", "Reuters"),
     ]
@@ -117,7 +130,6 @@ def test_december_3_examples():
     good = [
         ("Gold gains $54, silver jumps over 3% despite rising yields, hawkish Fed expectations "
          "- Kitco PM report", "Kitco"),
-        ("Oil extends two-day rally on intensifying clashes in Strait of Hormuz", "Bloomberg.com"),
         ("Gold hits record high above $4,500", "Kitco"),
     ]
     for title, source in good:
@@ -188,7 +200,7 @@ def test_engine():
         ])
         assert engine.instant_candidates(t3) == []
         # Notizie vecchie: no
-        t4 = engine.ingest([item("e", "Oil surges 6% after attack on Saudi refinery", "Reuters", tier=1,
+        t4 = engine.ingest([item("e", "WTI jumps 6% after explosion at Texas refinery", "Reuters", tier=1,
                                  age=5 * 3600)])
         assert engine.instant_candidates(t4) == [], "troppo vecchia per l'invio immediato"
         storage.db.close()
@@ -199,13 +211,13 @@ def test_no_duplicate_alerts():
     with tempfile.TemporaryDirectory() as tmp:
         storage = Storage(Path(tmp) / "t.db")
         engine = NewsEngine(storage)
-        t1 = engine.ingest([item("a", "Oil surges 6% after drone attack on Saudi refinery", "Reuters", tier=1)])
+        t1 = engine.ingest([item("a", "WTI jumps 6% after explosion at Texas refinery", "Reuters", tier=1)])
         first = engine.instant_candidates(t1)
         assert len(first) == 1
         storage.mark_sent(first[0]["story_id"], time.time())
         t2 = engine.ingest([
-            item("b", "Saudi refinery drone attack sends oil prices soaring 6%", "CNBC", tier=2),
-            item("c", "Oil jumps 6% as drones hit Saudi refinery", "Bloomberg", tier=1),
+            item("b", "Texas refinery explosion sends US oil prices soaring 6%", "CNBC", tier=2),
+            item("c", "US crude jumps 6% as blast hits Texas refinery", "Bloomberg", tier=1),
         ])
         assert engine.instant_candidates(t2) == [], "doppione di una ULTIM'ORA già inviata"
         storage.db.close()
