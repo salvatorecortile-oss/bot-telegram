@@ -1,11 +1,11 @@
 """Reazione gio 10/12/2026: FED di ieri sera + CPI delle 14:30. Struttura in 8 pezzi.
 Dati (fonti Kitco 9/12, FXStreet, Mitrade 10/12): FED +0,25 (4,00-4,25%), oro sopra 3.760 prima, minimo 3.717 subito dopo,
-massimo 3.835 durante la conferenza (+115 $ dal minimo), stamattina vicino a 3.800. CPI novembre atteso 3,7% a/a (come ottobre).
-Grafico H1 RICOSTRUITO dai livelli riportati dalle fonti (nessuno screenshot di Salvatore disponibile).
+massimo 3.854 durante la conferenza (+115 $ dal minimo), stamattina vicino a 3.800. CPI novembre atteso 3,7% a/a (come ottobre).
+Grafico H1 ricostruito dallo screenshot TradingView di Salvatore (8:39): minimo 3.717, massimo 3.854, ora 3.775, livelli PH4 3.803 e 3.757.
 VARIATO: base S.music_deep, transizioni blur/zoom/tear/whip_v/wipe/whip, mondo blueprint per il CPI.
-1 HOOK   NOTTE      T0   3.800 luminoso · dopo la FED · 14:30 CPI · RIMBALZA / CROLLA?
+1 HOOK   NOTTE      T0   3.775 luminoso · dopo la FED · 14:30 CPI · RIMBALZA / CROLLA?
 2 INTRO  POSTER     T15  cosa è successo IERI SERA · cosa GUARDO OGGI (linea del tempo a nodi)
-3 CORPO  TERMINALE  T25  notifica FED tassi alzati · candele H1: minimo 3.717, massimo 3.835 · banner +115 DOLLARI
+3 CORPO  TERMINALE  T25  notifica FED tassi alzati · candele H1: minimo 3.717, massimo 3.854 · banner +115 DOLLARI
 4 LOOP   NERO-ROSSO T51  la parte che CONTA arriva OGGI
 5 CORPO  PROGETTO   T58  14:30 · CPI = inflazione americana · ATTESA 3,7%
 6 LOOP   RAGGI ORO  T70  un LIVELLO che DECIDE
@@ -16,12 +16,12 @@ sys.path.insert(0, '/home/user/bot-telegram/contenuti/yardfx_video'); import yar
 from PIL import Image, ImageDraw, ImageFilter
 D = os.path.dirname(os.path.abspath(__file__))
 WORDS = json.load(open(os.path.join(D, 'words.json')))
-for i, s in [(4, '3.800'), (38, '3.717,'), (43, '3.835:'), (93, '3.800.')]: WORDS[i][0] = s
+for i, s in [(3, '3.775'), (37, '3.717,'), (42, '3.854:'), (96, '3.803,'), (98, '3.757.')]: WORDS[i][0] = s
 G = Y.make_groups(WORDS)
 T = lambda i: WORDS[i][1]
 VEND = WORDS[-1][2]
-KEYS = {4, 7, 9, 11, 12, 14, 19, 20, 23, 24, 27, 29, 33, 38, 43, 46, 47, 55, 57, 59, 62, 63, 67, 73, 75, 76, 82, 83, 85, 89, 93}
-CUTS = [0, T(15), T(25), T(51), T(58), T(70), T(76), T(94), VEND + 0.3]
+KEYS = {3, 6, 8, 10, 11, 13, 18, 19, 22, 23, 26, 28, 32, 37, 42, 45, 46, 50, 53, 58, 60, 62, 65, 66, 70, 77, 79, 80, 86, 87, 89, 93, 96, 98}
+CUTS = [0, T(14), T(24), T(54), T(61), T(73), T(80), T(99), VEND + 0.3]
 OUT_LEN = 4.2; DUR = CUTS[-1] + OUT_LEN
 TRANS = ['blur', 'zoom', 'tear', 'whip_v', 'wipe', 'whip', 'blur']
 TD = 0.4; TIKTOK = os.environ.get('TIKTOK') == '1'
@@ -45,128 +45,133 @@ def poll_safe(d, y):
 # ---------- S1 NOTTE: 3.800 dopo la FED ----------
 def s1(t):
     img = Y.night_bg(t); img = Y.dust(img, t, 45, 3, Y.GOLD, 45); img = Y.spotlight(img, CX, 60, 900, 600, 60)
-    img = SP(img, lambda b: title(b, [("l'oro è vicino ai", 'serif', 80, Y.WHITE)], 300), t, -0.4, enter='drop', idle='float', seed=1)
-    img = SP(img, lambda b: Y.glow_text(b, '3.800', (CX, 500), 200, Y.GOLD), t, -0.3, enter='stamp', idle='breathe', seed=2, dur=0.3)
-    img = SP(img, lambda b: title(b, [('dopo la', 'serif', 76, Y.MUTE), ('FED', 'big', 120, Y.GOLD)], 700), t, T(5), enter='left', idle='float', seed=3)
-    if t > T(8): img = SP(img, lambda b: title(b, [('alle', 'serif', 70, Y.WHITE), ('14:30', 'big', 110, Y.WHITE), ('il', 'serif', 70, Y.WHITE), ('CPI', 'big', 110, Y.GOLD)], 880), t, T(8), enter='rise', idle='float', seed=4)
-    if t > T(12): img = SP(img, lambda b: big(b, 'RIMBALZA', (CX, 1090), 140, Y.GREEN), t, T(12), enter='pop', idle='float', seed=5)
-    if t > T(13): img = SP(img, lambda b: title(b, [('o', 'serif', 70, Y.WHITE)], 1210), t, T(13), enter='pop', idle='float', seed=6)
-    if t > T(14): img = Y.letter_rise(img, 'CROLLA?', (CX, 1340), 140, Y.RED, t, T(14))
-    img = Y.camera(img, t, 0, punches=[T(4), T(7), T(9), T(12), T(14)], shakes=[T(14)])
-    img = Y.color_flash(img, t, [T(12)], Y.GREEN, 0.12, 0.25)
-    return Y.color_flash(img, t, [T(14)], Y.RED, 0.16, 0.3), True
-ev(0, 'boom', 0.6); ev(0.05, 'stamp', 0.5); ev(T(5), 'swipe', 0.6); ev(T(7), 'pop'); ev(T(8), 'swoosh_up', 0.4); ev(T(9), 'click', 0.5); ev(T(11), 'ding', 0.5); ev(T(12), 'pop_hi'); ev(T(13), 'pop', 0.5); ev(T(14), 'riser', 0.3); ev(T(14) + 0.1, 'glitch', 0.6); ev(T(14) + 0.15, 'boom', 0.5)
+    img = SP(img, lambda b: title(b, [("l'oro è a", 'serif', 80, Y.WHITE)], 300), t, -0.4, enter='drop', idle='float', seed=1)
+    img = SP(img, lambda b: Y.glow_text(b, '3.775', (CX, 500), 200, Y.GOLD), t, -0.3, enter='stamp', idle='breathe', seed=2, dur=0.3)
+    img = SP(img, lambda b: title(b, [('dopo la', 'serif', 76, Y.MUTE), ('FED', 'big', 120, Y.GOLD)], 700), t, T(4), enter='left', idle='float', seed=3)
+    if t > T(7): img = SP(img, lambda b: title(b, [('alle', 'serif', 70, Y.WHITE), ('14:30', 'big', 110, Y.WHITE), ('il', 'serif', 70, Y.WHITE), ('CPI', 'big', 110, Y.GOLD)], 880), t, T(7), enter='rise', idle='float', seed=4)
+    if t > T(11): img = SP(img, lambda b: big(b, 'RIMBALZA', (CX, 1090), 140, Y.GREEN), t, T(11), enter='pop', idle='float', seed=5)
+    if t > T(12): img = SP(img, lambda b: title(b, [('o', 'serif', 70, Y.WHITE)], 1210), t, T(12), enter='pop', idle='float', seed=6)
+    if t > T(13): img = Y.letter_rise(img, 'CROLLA?', (CX, 1340), 140, Y.RED, t, T(13))
+    img = Y.camera(img, t, 0, punches=[T(3), T(6), T(8), T(11), T(13)], shakes=[T(13)])
+    img = Y.color_flash(img, t, [T(11)], Y.GREEN, 0.12, 0.25)
+    return Y.color_flash(img, t, [T(13)], Y.RED, 0.16, 0.3), True
+ev(0, 'boom', 0.6); ev(0.05, 'stamp', 0.5); ev(T(4), 'swipe', 0.6); ev(T(6), 'pop'); ev(T(7), 'swoosh_up', 0.4); ev(T(8), 'click', 0.5); ev(T(10), 'ding', 0.5); ev(T(11), 'pop_hi'); ev(T(12), 'pop', 0.5); ev(T(13), 'riser', 0.3); ev(T(13) + 0.1, 'glitch', 0.6); ev(T(13) + 0.15, 'boom', 0.5)
 
 # ---------- S2 POSTER: ieri sera / oggi ----------
 def s2(t):
     img = Y.poster_bg(t)
-    img = SP(img, lambda b: title(b, [('ecco cosa è', 'serif', 84, INK), ('SUCCESSO', 'big', 120, INK)], 400), t, T(15), enter='drop', idle='float', seed=7)
-    img = SP(img, lambda b: big(b, 'IERI SERA', (CX, 570), 140, Y.GOLDK), t, T(19), enter='stamp', idle='float', seed=8, dur=0.3)
-    if t > T(21): img = SP(img, lambda b: title(b, [('e cosa', 'serif', 80, INK), ('GUARDO OGGI', 'big', 120, Y.RED)], 780), t, T(21), enter='rise', idle='float', seed=9)
-    if t > T(19):
+    img = SP(img, lambda b: title(b, [('ecco cosa è', 'serif', 84, INK), ('SUCCESSO', 'big', 120, INK)], 400), t, T(14), enter='drop', idle='float', seed=7)
+    img = SP(img, lambda b: big(b, 'IERI SERA', (CX, 570), 140, Y.GOLDK), t, T(18), enter='stamp', idle='float', seed=8, dur=0.3)
+    if t > T(20): img = SP(img, lambda b: title(b, [('e cosa', 'serif', 80, INK), ('GUARDO OGGI', 'big', 120, Y.RED)], 780), t, T(20), enter='rise', idle='float', seed=9)
+    if t > T(18):
         d = ImageDraw.Draw(img); d.rounded_rectangle((120, 1020, 890, 1330), radius=30, fill=(24, 22, 30))
-        img = Y.timeline_nodes(img, [('IERI', '20:00', 'FED'), ('OGGI', '14:30', 'CPI')], 1150, 1 if t > T(23) else 0, t, T(19), x0=250, x1=760)
-    img = Y.camera(img, t, CUTS[1], punches=[T(19), T(23), T(24)], shakes=[T(19)])
-    return Y.color_flash(img, t, [T(23)], Y.GOLD, 0.12, 0.25), False
-ev(CUTS[1], 'whoosh', 0.7); ev(T(15), 'pop', 0.6); ev(T(18), 'click', 0.5); ev(T(19), 'stamp', 0.7); ev(T(19) + 0.2, 'swoosh_up', 0.5); ev(T(21), 'pop'); ev(T(23), 'ding', 0.6); ev(T(24), 'pop_hi', 0.5)
+        img = Y.timeline_nodes(img, [('IERI', '20:00', 'FED'), ('OGGI', '14:30', 'CPI')], 1150, 1 if t > T(22) else 0, t, T(18), x0=250, x1=760)
+    img = Y.camera(img, t, CUTS[1], punches=[T(18), T(22), T(23)], shakes=[T(18)])
+    return Y.color_flash(img, t, [T(22)], Y.GOLD, 0.12, 0.25), False
+ev(CUTS[1], 'whoosh', 0.7); ev(T(14), 'pop', 0.6); ev(T(17), 'click', 0.5); ev(T(18), 'stamp', 0.7); ev(T(18) + 0.2, 'swoosh_up', 0.5); ev(T(20), 'pop'); ev(T(22), 'ding', 0.6); ev(T(23), 'pop_hi', 0.5)
 
 # ---------- S3 TERMINALE: grafico H1 ricostruito ----------
 def _mk():
-    path = [(3756, 3763, 3751, 3760), (3760, 3768, 3755, 3766), (3766, 3771, 3759, 3762), (3762, 3770, 3758, 3768), (3768, 3774, 3763, 3765),
-            (3765, 3770, 3760, 3767), (3767, 3769, 3717, 3728), (3728, 3796, 3725, 3790), (3790, 3835, 3786, 3822), (3822, 3826, 3806, 3812),
-            (3812, 3818, 3802, 3806), (3806, 3814, 3800, 3810), (3810, 3813, 3797, 3801), (3801, 3808, 3794, 3805), (3805, 3809, 3795, 3798),
-            (3798, 3806, 3793, 3803), (3803, 3810, 3797, 3800)]
+    path = [(3752, 3758, 3744, 3748), (3748, 3755, 3742, 3753), (3753, 3757, 3745, 3747), (3747, 3760, 3746, 3758), (3758, 3766, 3755, 3764),
+            (3764, 3778, 3762, 3776), (3776, 3784, 3770, 3772), (3772, 3790, 3771, 3788), (3788, 3797, 3782, 3794), (3794, 3796, 3780, 3782),
+            (3782, 3790, 3718, 3770), (3770, 3851, 3768, 3843), (3843, 3854, 3820, 3825), (3825, 3833, 3800, 3815), (3815, 3820, 3795, 3800),
+            (3800, 3803, 3755, 3762), (3762, 3790, 3757, 3785), (3785, 3795, 3772, 3790), (3790, 3805, 3780, 3798), (3798, 3803, 3775, 3780),
+            (3780, 3788, 3770, 3784), (3784, 3787, 3772, 3775)]
     return [{'o': o, 'h': h, 'l': l, 'c': c, 'g': c >= o} for o, h, l, c in path]
 CS = _mk()
-BOX = (140, 560, 880, 1260); LO, HI = 3700, 3850
+BOX = (140, 560, 880, 1260); LO, HI = 3700, 3870
 def s3(t):
     img = Y.term_bg(); img = Y.light_sweep(img, t + 0.8, 3.4, 200, 30); img = Y.dust(img, t, 20, 11, Y.ICE, 25)
     d = ImageDraw.Draw(img); d.text((150, 470), 'XAUUSD · H1', font=Y.F(Y.MONO, 34), fill=Y.MUTE, anchor='lm')
     # candele: fino alla FED, poi crollo, poi risalita
-    n = 6 if t < T(25) + 0.6 else (6 + min(1, (t - T(34)) / 0.6) if t > T(34) else 6)
-    if t > T(39): n = 7 + min(2, 2 * (t - T(39)) / 1.0)
-    if t > T(44): n = 9 + min(8, 8 * (t - T(44)) / 1.6)
+    n = 10
+    if t > T(33): n = 10 + min(1, (t - T(33)) / 0.6)
+    if t > T(38): n = 11 + min(1, (t - T(38)) / 0.6)
+    if t > T(43): n = 12 + min(3, 3 * (t - T(43)) / 1.2)
+    if t > T(50): n = 15 + min(7, 7 * (t - T(50)) / 1.4)
     lv = []
-    if t > T(38): lv.append((3717, 'MINIMO 3.717', Y.RED))
-    if t > T(43): lv.append((3835, 'MASSIMO 3.835', Y.GREEN))
+    if t > T(37): lv.append((3717, 'MINIMO 3.717', Y.RED))
+    if t > T(42): lv.append((3854, 'MASSIMO 3.854', Y.GREEN))
     target = int(n) / len(CS); lo_, hi_ = 0.0, 1.0
     for _ in range(30):
         mid = (lo_ + hi_) / 2
         if Y.ease(mid) < target: lo_ = mid
         else: hi_ = mid
     Y.candles_chart(img, CS, BOX, LO, HI, hi_ + 1e-6, levels=lv)
-    if t > T(29): img = Y.notification(img, 'FED', 'La FED ha alzato i tassi', 'Ieri alle 20:00', 190, (t - T(29)) / 0.4 if t < T(34) else max(0, 1 - (t - T(34)) / 0.3))
-    if t > T(44):
-        d = ImageDraw.Draw(img); Y.banner(d, '+115 DOLLARI', 1330, Y.GOLD, (t - T(44)) / 0.4)
-    if t > T(48): img = SP(img, lambda b: title(b, [('in', 'serif', 60, Y.WHITE), ('POCHE ORE', 'big', 76, Y.WHITE)], 1440), t, T(48), enter='rise', idle='float', seed=10)
-    img = Y.camera(img, t, CUTS[2], punches=[T(29), T(33), T(38), T(43), T(46)], shakes=[T(38), T(43)], push=0.04)
-    img = Y.color_flash(img, t, [T(38)], Y.RED, 0.14, 0.25)
-    return Y.color_flash(img, t, [T(43), T(46)], Y.GREEN, 0.12, 0.22), True
-ev(CUTS[2], 'swipe'); ev(CUTS[2] + 0.05, 'whoosh', 0.5); ev(T(25) + 0.2, 'click', 0.5); ev(T(29), 'bubble'); ev(T(33), 'pop_hi', 0.6)
-ev(T(34), 'glitch', 0.5); ev(T(36), 'boom', 0.5); ev(T(38), 'stamp', 0.6); ev(T(39), 'swoosh_up', 0.6); ev(T(41), 'riser', 0.3); ev(T(43), 'ding', 0.7)
-[ev(T(44) + k * 0.2, 'tick', 0.3) for k in range(8)]; ev(T(46), 'coin', 0.7); ev(T(48), 'pop', 0.5)
+    if t > T(28): img = Y.notification(img, 'FED', 'La FED ha alzato i tassi', 'Ieri alle 20:00', 190, (t - T(28)) / 0.4 if t < T(33) else max(0, 1 - (t - T(33)) / 0.3))
+    if t > T(43):
+        d = ImageDraw.Draw(img); Y.banner(d, '+130 DOLLARI', 1330, Y.GOLD, (t - T(43)) / 0.4)
+    if T(47) < t < T(50): img = SP(img, lambda b: title(b, [('in', 'serif', 60, Y.WHITE), ('POCHE ORE', 'big', 76, Y.WHITE)], 1440), t, T(47), enter='rise', idle='float', seed=10)
+    if t > T(50): img = SP(img, lambda b: title(b, [('stanotte è tornato', 'serif', 56, Y.WHITE), ('GIÙ', 'big', 76, Y.RED)], 1440), t, T(50), enter='rise', idle='float', seed=26)
+    img = Y.camera(img, t, CUTS[2], punches=[T(28), T(32), T(37), T(42), T(45)], shakes=[T(37), T(42)], push=0.04)
+    img = Y.color_flash(img, t, [T(37)], Y.RED, 0.14, 0.25)
+    return Y.color_flash(img, t, [T(42), T(45)], Y.GREEN, 0.12, 0.22), True
+ev(CUTS[2], 'swipe'); ev(CUTS[2] + 0.05, 'whoosh', 0.5); ev(T(24) + 0.2, 'click', 0.5); ev(T(28), 'bubble'); ev(T(32), 'pop_hi', 0.6)
+ev(T(33), 'glitch', 0.5); ev(T(35), 'boom', 0.5); ev(T(37), 'stamp', 0.6); ev(T(38), 'swoosh_up', 0.6); ev(T(40), 'riser', 0.3); ev(T(42), 'ding', 0.7)
+[ev(T(43) + k * 0.2, 'tick', 0.3) for k in range(8)]; ev(T(45), 'coin', 0.7); ev(T(47), 'pop', 0.5)
 
 # ---------- S4 NERO-ROSSO: loop ----------
 def s4(t):
     img = Y.red_silhouette_bg(t)
-    img = SP(img, lambda b: title(b, [('ma la parte', 'serif', 86, Y.WHITE)], 560), t, T(51), enter='drop', idle='float', seed=11)
-    img = SP(img, lambda b: title(b, [('che', 'serif', 80, Y.WHITE), ('CONTA', 'big', 170, Y.RED)], 780), t, T(54), enter='stamp', idle='wobble', seed=12, dur=0.3, amp=0.4)
-    if t > T(56): img = SP(img, lambda b: title(b, [('arriva', 'serif', 80, Y.WHITE), ('OGGI', 'big', 140, Y.GOLD)], 1010), t, T(56), enter='rise', idle='float', seed=13)
-    img = Y.camera(img, t, CUTS[3], punches=[T(55), T(57)], shakes=[T(55)])
-    return Y.color_flash(img, t, [T(55)], Y.RED, 0.16, 0.3), True
-ev(CUTS[3], 'boom', 0.6); ev(T(51), 'riser', 0.3); ev(T(54), 'stamp'); ev(T(55), 'glitch', 0.5); ev(T(56), 'swoosh_up', 0.5); ev(T(57), 'pop_hi')
+    img = SP(img, lambda b: title(b, [('ma la parte', 'serif', 86, Y.WHITE)], 560), t, T(54), enter='drop', idle='float', seed=11)
+    img = SP(img, lambda b: title(b, [('che', 'serif', 80, Y.WHITE), ('CONTA', 'big', 170, Y.RED)], 780), t, T(57), enter='stamp', idle='wobble', seed=12, dur=0.3, amp=0.4)
+    if t > T(59): img = SP(img, lambda b: title(b, [('arriva', 'serif', 80, Y.WHITE), ('OGGI', 'big', 140, Y.GOLD)], 1010), t, T(59), enter='rise', idle='float', seed=13)
+    img = Y.camera(img, t, CUTS[3], punches=[T(58), T(60)], shakes=[T(58)])
+    return Y.color_flash(img, t, [T(58)], Y.RED, 0.16, 0.3), True
+ev(CUTS[3], 'boom', 0.6); ev(T(54), 'riser', 0.3); ev(T(57), 'stamp'); ev(T(58), 'glitch', 0.5); ev(T(59), 'swoosh_up', 0.5); ev(T(60), 'pop_hi')
 
 # ---------- S5 PROGETTO: CPI ----------
 def s5(t):
     img = Y.blueprint_bg(t); img = Y.dust(img, t, 25, 21, Y.WHITE, 30)
     img = Y.clock_hands(img, CX, 420, 110, t, Y.WHITE, 1.2)
-    img = SP(img, lambda b: Y.glow_text(b, '14:30', (CX, 640), 150, Y.GOLD), t, T(58), enter='stamp', idle='breathe', seed=14, dur=0.3)
-    if t > T(60): img = SP(img, lambda b: title(b, [('esce il', 'serif', 76, Y.WHITE), ('CPI', 'big', 140, Y.WHITE)], 830), t, T(60), enter='drop', idle='float', seed=15)
+    img = SP(img, lambda b: Y.glow_text(b, '14:30', (CX, 640), 150, Y.GOLD), t, T(61), enter='stamp', idle='breathe', seed=14, dur=0.3)
+    if t > T(63): img = SP(img, lambda b: title(b, [('esce il', 'serif', 76, Y.WHITE), ('CPI', 'big', 140, Y.WHITE)], 830), t, T(63), enter='drop', idle='float', seed=15)
     d = ImageDraw.Draw(img)
-    if t > T(63): Y.hand(d, "l'inflazione americana", (CX, 980), 66, Y.WHITE, Y.ease((t - T(63)) / 0.6))
-    if t > T(65): img = SP(img, lambda b: title(b, [('ATTESA', 'big', 90, Y.WHITE)], 1170), t, T(65), enter='rise', idle='float', seed=16)
-    if t > T(67): img = SP(img, lambda b: Y.glow_text(b, '3,7%', (CX, 1360), 170, Y.GOLD), t, T(67), enter='stamp', idle='breathe', seed=17, dur=0.3)
-    img = Y.camera(img, t, CUTS[4], punches=[T(59), T(62), T(65), T(67)], shakes=[T(67)], push=0.035)
-    return Y.color_flash(img, t, [T(67)], Y.GOLD, 0.14, 0.26), True
-ev(CUTS[4], 'whoosh', 0.6); [ev(CUTS[4] + 0.1 + k * 0.4, 'tick', 0.3) for k in range(4)]; ev(T(58), 'stamp', 0.6); ev(T(60), 'pop'); ev(T(62), 'pop_hi', 0.5); ev(T(63), 'click', 0.5); ev(T(65), 'swoosh_up', 0.5); ev(T(67), 'boom', 0.5); ev(T(67) + 0.05, 'ding', 0.6)
+    if t > T(66): Y.hand(d, "l'inflazione americana", (CX, 980), 66, Y.WHITE, Y.ease((t - T(66)) / 0.6))
+    if t > T(68): img = SP(img, lambda b: title(b, [('ATTESA', 'big', 90, Y.WHITE)], 1170), t, T(68), enter='rise', idle='float', seed=16)
+    if t > T(70): img = SP(img, lambda b: Y.glow_text(b, '3,7%', (CX, 1360), 170, Y.GOLD), t, T(70), enter='stamp', idle='breathe', seed=17, dur=0.3)
+    img = Y.camera(img, t, CUTS[4], punches=[T(62), T(65), T(68), T(70)], shakes=[T(70)], push=0.035)
+    return Y.color_flash(img, t, [T(70)], Y.GOLD, 0.14, 0.26), True
+ev(CUTS[4], 'whoosh', 0.6); [ev(CUTS[4] + 0.1 + k * 0.4, 'tick', 0.3) for k in range(4)]; ev(T(61), 'stamp', 0.6); ev(T(63), 'pop'); ev(T(65), 'pop_hi', 0.5); ev(T(66), 'click', 0.5); ev(T(68), 'swoosh_up', 0.5); ev(T(70), 'boom', 0.5); ev(T(70) + 0.05, 'ding', 0.6)
 
 # ---------- S6 RAGGI ORO: loop ----------
 def s6(t):
     img = Y.sunburst_bg(t); img = Y.dust(img, t, 40, 5, Y.GOLD, 40)
-    img = SP(img, lambda b: title(b, [("e c'è un", 'serif', 86, Y.WHITE)], 620), t, T(70), enter='drop', idle='float', seed=18)
-    img = Y.letter_rise(img, 'LIVELLO', (CX, 820), 190, Y.GOLD, t, T(73))
-    if t > T(74): img = SP(img, lambda b: title(b, [('che', 'serif', 80, Y.WHITE), ('DECIDE', 'big', 130, Y.WHITE)], 1040), t, T(74), enter='stamp', idle='wobble', seed=19, dur=0.3, amp=0.4)
-    img = Y.camera(img, t, CUTS[5], punches=[T(73), T(75)], shakes=[T(75)])
-    return Y.color_flash(img, t, [T(75)], Y.GOLD, 0.15, 0.3), True
-ev(CUTS[5], 'swoosh_up', 0.6); ev(T(70), 'pop', 0.5); ev(T(73), 'boom', 0.5); ev(T(74), 'stamp', 0.6); ev(T(75), 'pop_hi', 0.5)
+    img = SP(img, lambda b: title(b, [('e ci sono', 'serif', 86, Y.WHITE), ('DUE', 'big', 110, Y.WHITE)], 620), t, T(73), enter='drop', idle='float', seed=18)
+    img = Y.letter_rise(img, 'LIVELLI', (CX, 820), 190, Y.GOLD, t, T(77))
+    if t > T(78): img = SP(img, lambda b: title(b, [('che', 'serif', 80, Y.WHITE), ('DECIDONO', 'big', 130, Y.WHITE)], 1040), t, T(78), enter='stamp', idle='wobble', seed=19, dur=0.3, amp=0.4)
+    img = Y.camera(img, t, CUTS[5], punches=[T(77), T(79)], shakes=[T(79)])
+    return Y.color_flash(img, t, [T(79)], Y.GOLD, 0.15, 0.3), True
+ev(CUTS[5], 'swoosh_up', 0.6); ev(T(73), 'pop', 0.5); ev(T(77), 'boom', 0.5); ev(T(78), 'stamp', 0.6); ev(T(79), 'pop_hi', 0.5)
 
 # ---------- S7 QUADERNO: scenari + livello ----------
 def s7(t):
     img = Y.grid_paper()
     d = ImageDraw.Draw(img)
     # ramo sinistro: sopra le attese -> oro scende
-    if t > T(76): Y.hand(d, 'sopra le attese', (300, 450), 56, Y.RED, Y.ease((t - T(76)) / 0.5)); Y.arrow(d, 300, 510, 300, 780, Y.ease((t - T(81)) / 0.4) if t > T(81) else 0, Y.RED, 8, 31)
-    if t > T(82): img = SP(img, lambda b: title(b, [("l'oro", 'serif', 60, INK), ('SCENDE', 'big', 90, Y.RED)], 860, cx=300), t, T(82), enter='pop', idle='float', seed=21)
+    if t > T(80): Y.hand(d, 'sopra le attese', (300, 450), 56, Y.RED, Y.ease((t - T(80)) / 0.5)); Y.arrow(d, 300, 510, 300, 780, Y.ease((t - T(85)) / 0.4) if t > T(85) else 0, Y.RED, 8, 31)
+    if t > T(86): img = SP(img, lambda b: title(b, [("l'oro", 'serif', 60, INK), ('SCENDE', 'big', 90, Y.RED)], 860, cx=300), t, T(86), enter='pop', idle='float', seed=21)
     d = ImageDraw.Draw(img)
-    if t > T(83): Y.hand(d, 'sotto', (720, 450), 56, Y.GREEN_K, Y.ease((t - T(83)) / 0.4)); Y.arrow(d, 720, 780, 720, 510, Y.ease((t - T(84)) / 0.4) if t > T(84) else 0, Y.GREEN_K, 8, 32)
-    if t > T(85): img = SP(img, lambda b: title(b, [('può', 'serif', 60, INK), ('RISALIRE', 'big', 90, Y.GREEN_K)], 860, cx=720), t, T(85), enter='pop', idle='float', seed=22)
-    if t > T(86): img = SP(img, lambda b: Y.stamp(b, 'DI SOLITO, NON SEMPRE', (CX, 1060), 70, Y.RED, -4), t, T(86), enter='stamp', idle='wobble', seed=23, dur=0.3, amp=0.4)
-    if t > T(91): solid_pill(img, 'IL LIVELLO È 3.800', 1300, Y.GOLDK, t, T(91), 80, fg=Y.WHITE)
-    img = Y.camera(img, t, CUTS[6], punches=[T(78), T(82), T(85), T(87), T(93)], shakes=[T(93)], push=0.035)
-    img = Y.color_flash(img, t, [T(82)], Y.RED, 0.1, 0.2); img = Y.color_flash(img, t, [T(85)], Y.GREEN, 0.1, 0.2)
-    return Y.color_flash(img, t, [T(93)], Y.GOLD, 0.14, 0.26), False
-ev(CUTS[6], 'swipe', 0.6); ev(T(76), 'click', 0.5); ev(T(78), 'pop', 0.6); ev(T(81), 'swoosh_down' if False else 'whoosh', 0.5); ev(T(82), 'boom', 0.4); ev(T(83), 'click', 0.5); ev(T(84), 'swoosh_up', 0.5); ev(T(85), 'ding', 0.6); ev(T(86), 'stamp', 0.6); ev(T(91), 'pop'); ev(T(93), 'coin', 0.7)
+    if t > T(87): Y.hand(d, 'sotto', (720, 450), 56, Y.GREEN_K, Y.ease((t - T(87)) / 0.4)); Y.arrow(d, 720, 780, 720, 510, Y.ease((t - T(88)) / 0.4) if t > T(88) else 0, Y.GREEN_K, 8, 32)
+    if t > T(89): img = SP(img, lambda b: title(b, [('può', 'serif', 60, INK), ('RISALIRE', 'big', 90, Y.GREEN_K)], 860, cx=720), t, T(89), enter='pop', idle='float', seed=22)
+    if t > T(90): img = SP(img, lambda b: Y.stamp(b, 'DI SOLITO, NON SEMPRE', (CX, 1060), 70, Y.RED, -4), t, T(90), enter='stamp', idle='wobble', seed=23, dur=0.3, amp=0.4)
+    if t > T(94): solid_pill(img, 'SOPRA GUARDO 3.803', 1270, Y.GREEN_K, t, T(94), 70, fg=Y.WHITE)
+    if t > T(97): solid_pill(img, 'SOTTO 3.757', 1420, Y.RED, t, T(97), 70, fg=Y.WHITE)
+    img = Y.camera(img, t, CUTS[6], punches=[T(82), T(86), T(89), T(91), T(96)], shakes=[T(96)], push=0.035)
+    img = Y.color_flash(img, t, [T(86)], Y.RED, 0.1, 0.2); img = Y.color_flash(img, t, [T(89)], Y.GREEN, 0.1, 0.2)
+    return Y.color_flash(img, t, [T(96)], Y.GOLD, 0.14, 0.26), False
+ev(CUTS[6], 'swipe', 0.6); ev(T(80), 'click', 0.5); ev(T(82), 'pop', 0.6); ev(T(85), 'swoosh_down' if False else 'whoosh', 0.5); ev(T(86), 'boom', 0.4); ev(T(87), 'click', 0.5); ev(T(88), 'swoosh_up', 0.5); ev(T(89), 'ding', 0.6); ev(T(90), 'stamp', 0.6); ev(T(95), 'pop'); ev(T(96), 'coin', 0.7)
 
 # ---------- S8 NOTTE: sondaggio + CTA ----------
-CTA_T = [T(99), T(102), T(104), T(109)]
+CTA_T = [T(104), T(107), T(109), T(114)]
 def s8(t):
     img = Y.night_bg(t); img = Y.dust(img, t, 50, 17, Y.GOLD, 55)
-    img = SP(img, lambda b: title(b, [('se ti è stata', 'serif', 80, Y.WHITE), ('UTILE', 'big', 110, Y.GOLD)], 300), t, T(94), enter='drop', idle='float', seed=24)
-    if t > T(104): img = SP(img, lambda b: poll_safe(ImageDraw.Draw(b), 1290) or b, t, T(105), enter='pop', idle='float', seed=25)
+    img = SP(img, lambda b: title(b, [('se ti è stata', 'serif', 80, Y.WHITE), ('UTILE', 'big', 110, Y.GOLD)], 300), t, T(99), enter='drop', idle='float', seed=24)
+    if t > T(109): img = SP(img, lambda b: poll_safe(ImageDraw.Draw(b), 1290) or b, t, T(110), enter='pop', idle='float', seed=25)
     img = Y.cta_four(img, t, CTA_T, 'SOPRA/SOTTO', y0=480)
     return Y.camera(img, t, CUTS[7], punches=CTA_T, push=0.03), True
-ev(CUTS[7], 'swoosh_up'); ev(T(94), 'pop'); ev(T(98), 'pop_hi', 0.5)
-ev(CTA_T[0], 'pop'); ev(CTA_T[1], 'pop_hi'); ev(CTA_T[1] + 0.05, 'bubble', 0.6); ev(CTA_T[2], 'bubble'); ev(T(105), 'pop', 0.6); ev(T(107), 'pop', 0.6); ev(CTA_T[3], 'swoosh_up'); ev(CTA_T[3] + 0.1, 'coin')
+ev(CUTS[7], 'swoosh_up'); ev(T(99), 'pop'); ev(T(103), 'pop_hi', 0.5)
+ev(CTA_T[0], 'pop'); ev(CTA_T[1], 'pop_hi'); ev(CTA_T[1] + 0.05, 'bubble', 0.6); ev(CTA_T[2], 'bubble'); ev(T(110), 'pop', 0.6); ev(T(112), 'pop', 0.6); ev(CTA_T[3], 'swoosh_up'); ev(CTA_T[3] + 0.1, 'coin')
 
 def outro(t):
     s = t - CUTS[-2]; img = Y.night_bg(t); img = Y.light_beams(img, t); img = Y.dust(img, t, 50, 19, Y.GOLD, 60)
