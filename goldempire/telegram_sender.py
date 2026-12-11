@@ -28,6 +28,15 @@ async def send_open_message(direction, entry, sl, tp):
     return await _send(format_open_message(direction, entry, sl, tp), silent=False)
 
 
+async def edit_open_message(message_id, direction, entry, sl, tp):
+    """Riscrive il messaggio di apertura gia' pubblicato (es. con lo SL messo dopo)."""
+    if not PUBLISH_TO_CHANNEL or not message_id:
+        return None
+    return await client.edit_message(
+        DESTINATION_CHAT, int(message_id), format_open_message(direction, entry, sl, tp), parse_mode="html",
+    )
+
+
 async def send_be_applied_message(sl, reply_to=None):
     return await _send(format_be_applied_message(sl), reply_to=reply_to)
 

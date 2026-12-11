@@ -38,6 +38,7 @@ from config import (
     MAX_ENTRY_DISTANCE,
     MAX_SIGNAL_AGE_SECONDS,
     MIRROR_LOT_MULTIPLIER,
+    OPEN_EDIT_FIRST_LEVELS,
     MIRROR_MANUAL,
     MIRROR_MAX_DELAY_SECONDS,
     MONITOR_INTERVAL_SECONDS,
@@ -95,6 +96,7 @@ from telegram_sender import (  # noqa: E402
     send_be_applied_message,
     send_close_message,
     send_open_message,
+    edit_open_message,
     send_sl_updated_message,
     send_text,
     send_tp_updated_message,
@@ -776,6 +778,24 @@ async def monitor_closures():
         await asyncio.sleep(MONITOR_INTERVAL_SECONDS)
 
 
+async def _edit_open_post(row, sl, tp):
+    """
+    Primo SL/TP di un'operazione APERTA A MANO (collegata a un segnale) che non li aveva:
+    corregge il messaggio di apertura. True se fatto.
+    """
+    if not OPEN_EDIT_FIRST_LEVELS or not PUBLISH_TO_CHANNEL or not row.get("destination_message_id"):
+        return False
+    if not db.was_sent(f"adopted:{row['source_message_id']}"):
+        return False  # segnale aperto dal bot: lo SL/TP messo a mano esce come messaggio, come sempre
+    try:
+        await edit_open_message(row["destination_message_id"], row["direction"], float(row["open_price"]), sl, tp)
+        return True
+    except Exception:
+        logger.exception("❌ Messaggio di apertura non modificabile | #%s: mando il messaggio normale",
+                         row["source_message_id"])
+        return False
+
+
 async def check_tp_change(row, mt5_tp):
     """TP cambiato a mano su MT5: lo registra e lo comunica in reply al segnale."""
     known_tp = float(row["tp"] or 0.0)
@@ -783,6 +803,9 @@ async def check_tp_change(row, mt5_tp):
         return
     db.update_tp(row["source_message_id"], mt5_tp)
     sync.publish(row["source_message_id"], "TP", mt5_tp)
+    if not known_tp and mt5_tp and await _edit_open_post(row, sl=float(row["sl"] or 0.0), tp=mt5_tp):
+        logger.info("✏️ Primo TP %.2f scritto nel messaggio di apertura | SIGNAL %s", mt5_tp, row["signal_no"])
+        return
     logger.info(
         "🎯 TP MODIFICATO SU MT5 | SIGNAL %s %s | Position %s | %s -> %s",
         row["signal_no"], row["direction"], row["position_ticket"],
@@ -822,6 +845,10 @@ async def check_sl_change(row, mt5_sl):
         f"{known_sl:.2f}" if known_sl else "nessuno", f"{mt5_sl:.2f}" if mt5_sl else "nessuno",
         " (in profitto)" if in_profit else "",
     )
+    if not known_sl and mt5_sl and await _edit_open_post(row, sl=mt5_sl, tp=float(row["tp"] or 0.0)):
+        db.update_sl(source_id, mt5_sl)
+        logger.info("✏️ Primo SL %.2f scritto nel messaggio di apertura | SIGNAL %s", mt5_sl, row["signal_no"])
+        return
     try:
         if in_profit and not row["be_applied"]:
             db.mark_breakeven(source_id, mt5_sl)
@@ -1391,6 +1418,17 @@ async def _manual_post_levels(ticket, old, now):
     post = _manual_post(ticket)
     if not PUBLISH_TO_CHANNEL or not post or _manual_linked(ticket):
         return
+    first_sl = not old["sl"] and now["sl"]
+    first_tp = not old["tp"] and now["tp"]
+    if OPEN_EDIT_FIRST_LEVELS and (first_sl or first_tp):
+        try:
+            await edit_open_message(post["post"], post["direction"], post["open"], now["sl"], now["tp"])
+            logger.info("✏️ Messaggio di apertura dell'operazione manuale %s aggiornato (SL %.2f, TP %.2f)",
+                        ticket, now["sl"], now["tp"])
+            # Gia' scritto nell'apertura: niente messaggio per il livello appena messo.
+            old = {**old, "sl": now["sl"] if first_sl else old["sl"], "tp": now["tp"] if first_tp else old["tp"]}
+        except Exception:
+            logger.exception("❌ Messaggio di apertura non modificabile (operazione manuale %s)", ticket)
     try:
         if abs(now["sl"] - old["sl"]) > 1e-6:
             sign = 1 if post["direction"] == "BUY" else -1

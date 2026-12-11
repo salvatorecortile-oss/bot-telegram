@@ -56,6 +56,8 @@ Bot **indipendente**: ha il suo `.env`, la sua sessione Telegram, il suo databas
   `MIRROR_MAX_DELAY_SECONDS` (300). Con questa funzione attiva non aprire a mano anche sulle copie.
   Il principale pubblica anche nel canale l'apertura dell'operazione manuale, gli SL/TP modificati e la chiusura
   (in reply). Se poi viene collegata a un segnale, prosegue sullo stesso messaggio. Non scrivere più l'apertura a mano.
+  Se l'apri senza SL (o senza TP), il primo SL/TP che imposti **modifica il messaggio di apertura** invece di
+  mandarne uno nuovo; le modifiche successive escono come messaggio in reply (`OPEN_EDIT_FIRST_LEVELS=true`).
 - **Operazioni aperte a mano**: il bot le collega al segnale con stessa direzione e stesso SL/TP (o ingresso
   vicino). Sulle copie, se il principale ne ha collegata una, la copia collega la sua e mette lo stesso SL/TP.
   Se invece non c'è nessuna corrispondenza (es. aperta a mano senza SL/TP, ingresso diverso) la copia, dopo

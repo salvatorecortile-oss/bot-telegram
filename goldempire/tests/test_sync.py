@@ -211,6 +211,21 @@ async def master_mirror():
     assert posts[2].reply_to == posts[0].id and posts[3].reply_to == posts[0].id, posts
     assert "PROFITTO" in posts[3].text and "100" in posts[3].text, posts[3].text
     assert str(m2) in json.loads(db.get_setting("mirror_posts")) and str(m1) not in json.loads(db.get_setting("mirror_posts"))
+    # Aperta SENZA SL e TP: il primo SL e il primo TP modificano il messaggio di apertura (niente messaggi nuovi);
+    # lo SL spostato dopo esce come messaggio normale
+    m3 = manual("SELL", 0.01, 0.0, 0.0)
+    await main.master_mirror_once()
+    n = len(tg.sent)
+    open_post = tg.sent[-1]
+    mt5.positions[m3].sl = 4150.0
+    await main.master_mirror_once()
+    assert len(tg.sent) == n and tg.edits[-1][0] == open_post.id and "4150" in tg.edits[-1][1], tg.edits
+    mt5.positions[m3].tp = 4000.0
+    await main.master_mirror_once()
+    assert len(tg.sent) == n and "4000" in tg.edits[-1][1] and "4150" in tg.edits[-1][1], tg.edits
+    mt5.positions[m3].sl = 4130.0
+    await main.master_mirror_once()
+    assert len(tg.sent) == n + 1 and tg.sent[-1].reply_to == open_post.id and "4130" in tg.sent[-1].text
     # Operazione di un segnale chiusa in parte a mano sul principale
     await main.source_message_handler(F.event(F.msg(40, T.ENTRA_53_SELL)))
     r40 = db.get_signal(40)
@@ -223,7 +238,9 @@ async def master_mirror():
           if e["kind"].startswith("MIRROR_") or e["kind"] == "PARTIAL"]
     assert not any(s == old for s, _, _ in ev), ev
     assert ev == [(m1, "MIRROR_OPEN", None), (m2, "MIRROR_OPEN", None), (m1, "MIRROR_SLTP", None),
-                  (m1, "MIRROR_PARTIAL", 0.02), (m1, "MIRROR_CLOSE", None), (40, "PARTIAL", 0.01)], ev
+                  (m1, "MIRROR_PARTIAL", 0.02), (m1, "MIRROR_CLOSE", None), (m3, "MIRROR_OPEN", None),
+                  (m3, "MIRROR_SLTP", None), (m3, "MIRROR_SLTP", None), (m3, "MIRROR_SLTP", None),
+                  (40, "PARTIAL", 0.01)], ev
     # Se MT5 non risponde (positions_get = None) non deve chiudere nulla sulle copie
     real = mt5.positions_get
     mt5.positions_get = lambda ticket=None, symbol=None: None
@@ -260,10 +277,11 @@ async def follower_mirror():
     await _pass(main.sync_follower_loop, 2.5)
     mirror = json.loads(db.get_setting("mirror_map"))
     copies = [p for p in mt5.positions.values() if p.ticket != p40.ticket]
-    assert len(copies) == 1, copies                        # m1 aperta e poi chiusa, m2 ancora aperta
+    assert len(copies) == 2, copies                        # m1 aperta e poi chiusa; m2 e m3 ancora aperte
     c = copies[0]
+    assert copies[1].sl == 4130.0 and copies[1].tp == 4000.0, copies[1]  # m3: SL/TP messi dopo, copiati
     assert c.type == mt5.POSITION_TYPE_BUY and c.volume == 0.02 and c.sl == 4060.0 and c.tp == 4200.0, c
-    assert len(mirror) == 1 and list(mirror.values()) == [c.ticket], mirror
+    assert len(mirror) == 2 and list(mirror.values()) == [c.ticket, copies[1].ticket], mirror
     closed_m1 = [d for d in mt5.deals if d.entry == mt5.DEAL_ENTRY_OUT]
     assert len(closed_m1) >= 2                             # parziale + chiusura della copia di m1 (+ parziale del 40)
     assert p40.volume == 0.01 and db.get_signal(40)["volume"] == 0.01, (p40.volume, db.get_signal(40))
@@ -295,7 +313,7 @@ async def follower_mirror():
     import sync
     db.set_setting("sync_last_id:" + os.path.normcase(os.path.abspath(sync.SYNC_FILE)), 10 ** 6)
     await _pass(main.sync_follower_loop, 2.5)
-    assert p40.volume == 0.01 and len(json.loads(db.get_setting("mirror_map"))) == 1
+    assert p40.volume == 0.01 and len(json.loads(db.get_setting("mirror_map"))) == 2
     print("OK - copia: operazione manuale del principale aperta identica (lotto, SL, TP), parziale e chiusura copiate.")
 
 
