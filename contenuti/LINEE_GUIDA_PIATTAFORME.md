@@ -25,7 +25,7 @@ Ogni tanto (una volta al mese) ricontrollale: cambiano spesso.
 4. **Disinformazione** — niente notizie o numeri non verificati, niente previsioni date per certe: sempre fonti e frasi tipo «può», «di solito, non sempre».
 5. **Contenuti non originali / proprietà intellettuale** — mai musiche, clip, loghi o grafiche di altri: le basi le creiamo noi.
 6. **Molestie** — niente accuse o derisione di persone o gruppi («ti sta mentendo», «i guru sono truffatori»): parlare del mito, non delle persone.
-7. **Portare le persone fuori da TikTok** — TikTok riduce la visibilità dei contenuti che spingono fuori dall'app per comprare: su TikTok **mai la parola Telegram**, mai «scrivimi in privato e ti mando», mai link. Va bene «commenta PAROLA».
+7. **Portare le persone fuori da TikTok** — TikTok riduce la visibilità dei contenuti che spingono fuori dall'app per comprare: su TikTok **mai la parola Telegram**, mai «scrivimi in privato e ti mando» (materiale in cambio del messaggio), mai link. Va bene «commenta PAROLA». Dall'11/12/2026 (scelta di Salvatore) si può chiudere con **«se vuoi più informazioni, scrivimi in privato»**: frase semplice, senza «ti mando», senza Telegram, senza link e mai vicino a numeri di guadagno.
 8. **Spam** — niente testo ripetuto a caso, promozioni non pertinenti o link nei commenti.
 
 ## 3. Regole Instagram (Meta Community Standards) che ci riguardano
@@ -41,6 +41,7 @@ Ogni tanto (una volta al mese) ricontrollale: cambiano spesso.
 5. **Contenuti brandizzati** — CFD e opzioni binarie sono vietati come branded content; contenuti finanziari sponsorizzati solo per maggiorenni.
 
 ## 4. La nostra storia
+- 11/12/2026: Salvatore decide la nuova chiusura: su TikTok «se vuoi più informazioni, scrivimi in privato»; su Instagram «scrivimi in privato o clicca il link in bio». Se TikTok riduce la visibilità o rimuove un video con questa frase, si torna a «commenta PAROLA».
 - 2/12/2026: TikTok rimuove in automatico «Fuffa vs realtà #1». Probabili cause: «così puoi guadagnare anche vincendo una volta su due» (promessa di guadagno), «scrivimi CHECKLIST in privato e ti mando le mie regole» (invito fuori dal flusso), «ti sta mentendo» (accusa). La versione corretta è passata.
 
 ## 5. CHECKLIST PRIMA DI PUBBLICARE (tutte le risposte devono essere «sì»)
@@ -48,7 +49,7 @@ Ogni tanto (una volta al mese) ricontrollale: cambiano spesso.
 2. Nessun prodotto/servizio finanziario promosso (broker, segnali a pagamento, Gold Club, conto comune, link)?
 3. Numeri veri, con le perdite, e «non è una garanzia / il trading comporta rischi»?
 4. Nessuna accusa a persone o gruppi?
-5. Versione TikTok senza «Telegram», senza «scrivimi in privato», senza link?
+5. Versione TikTok senza «Telegram», senza «ti mando», senza link (ammesso solo «se vuoi più informazioni, scrivimi in privato»)?
 6. News e numeri verificati con fonti, nessuna previsione data per certa?
 7. Musica, immagini e grafici tutti nostri?
 8. Disclaimer presente nel video e nella didascalia?

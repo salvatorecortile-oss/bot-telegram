@@ -31,7 +31,7 @@ Da rileggere **insieme a `LINEE_GUIDA_PIATTAFORME.md`** prima di scrivere ogni s
 5. CORPO 2: regola BUY e regola SELL, con stop e take profit.
 6. LOOP: «Però c'è una trappola in cui cadono quasi tutti.»
 7. CORPO 3: la trappola + come evitarla.
-8. CTA: se ti è stata utile, seguimi, lascia un mi piace, commenta PAROLA, condividi (e salvalo).
+8. CTA: se ti è stata utile, seguimi, lascia un mi piace, commenta PAROLA, condividi (e salvalo). Poi l'invito in privato: su TikTok «se vuoi più informazioni, scrivimi in privato»; su Instagram «scrivimi in privato o clicca il link in bio».
 
 ## Controllo veloce prima del montaggio
 - [ ] Il gancio è nei primi 3 secondi ed è già scritto in grande nel primo fotogramma?

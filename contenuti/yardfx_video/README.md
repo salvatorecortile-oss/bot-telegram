@@ -154,7 +154,8 @@ Dopo la call to action con i 4 paletti:
 
 - Effetti sonori: boom, whoosh, trin sul riflesso, whoosh sull'aereo, pop, stamp e coin.
 - Allunga la durata di circa 4 s dopo la voce.
-- Il logo va anche in piccolo sulla **copertina**, che deve essere diversa dal primo fotogramma.
+- Il logo va anche in piccolo sulla **copertina**, che deve essere diversa dal primo fotogramma e avere **sfondo nero** (regola dell'11/12: sulla griglia di TikTok e Instagram le visualizzazioni si leggono meglio).
+- Chiusura (dall'11/12): dopo i 4 paletti, su TikTok «se vuoi più informazioni, scrivimi in privato»; su Instagram «scrivimi in privato o clicca il link in bio».
 - **Candeline dei capitoli**: non metterle, a meno che abbiano un senso preciso detto dalla voce (es. numero della puntata).
 - Esempio completo: `esempi/strategia1_rsi.py`.
 
@@ -205,7 +206,7 @@ Lo stile attuale piace a Salvatore: non va stravolto. Ogni tanto, senza forzare,
 ## 5. Controllo e render
 1. Guarda `Y.contact_sheet` con un fotogramma per scena, più t=0 e la chiusura. Correggi testi sovrapposti, tagliati o in conflitto con i sottotitoli.
 2. Fai il render con `Y.render(frame, durata_voce + 2.5, 'voce.mp3', 'video.mp4')`. Per mindset e meme usa `Y.music_pad(durata, 'base.m4a')` come audio.
-3. Fai la copertina 1080x1920 con le scritte nella fascia centrale.
+3. Fai la copertina 1080x1920 con sfondo nero e le scritte nella fascia centrale.
 4. Manda tutti i file in chat e pubblica con Zernio, come chiede il prompt.
 
 ## 6. Libreria delle tecniche (studio del 18/11/2026, 7 video di riferimento)

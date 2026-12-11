@@ -21,7 +21,8 @@ Paletti fissi presi da questo video:
 3. **Audio**: la voce «salvatore» di Speechify (dal 18/11), una musica che si abbassa sotto la voce e circa 100 effetti sonori al minuto.
 4. **Sottotitoli** sempre visibili fino alla chiusura.
 5. **Chiusura**: i 4 paletti detti e animati, poi il logo animato e "CERCAMI SU TELEGRAM @yard_fx".
-6. **Copertina** diversa dal primo fotogramma, con il logo piccolo.
+6. **Copertina** diversa dal primo fotogramma, con il logo piccolo e **sfondo nero** (dall'11/12: sulla griglia dei social le visualizzazioni scritte sopra la copertina si leggono meglio).
+6b. **Chiusura con invito in privato** (dall'11/12), dopo i 4 paletti: su TikTok «se vuoi più informazioni, scrivimi in privato» (mai «ti mando», mai Telegram, mai link); su Instagram «se vuoi più informazioni, scrivimi in privato o clicca il link in bio».
 7. **Revisione**: video e copertina vanno a Salvatore prima di pubblicare o programmare.
 
 ## Il principio: 3 mondi + firme fisse
