@@ -51,6 +51,8 @@ def test_topics():
     assert t("Houthis attack oil tankers in the Red Sea") is None
     assert t("Dollar slides as yen jumps after BOJ hike") is None
     assert t("Gold slips as ECB holds rates") is None
+    assert t("Rupee's anti-AI trade tailwind offers cushion against dollar's biggest rally this year") is None
+    assert t("A 67-year-old woman moved $100,000 from her IRA into gold the day it hit an all-time high") is None
     # ...ma un record dell'oro passa anche se nel titolo c'è un altro paese
     assert t("Gold hits record high above $4,500 as Iran tensions escalate") == "oro"
     assert t("Dollar index hits 3-month high after strong jobs data") == "dollaro"
@@ -123,6 +125,11 @@ def test_december_3_examples():
         ("Oil extends two-day rally on intensifying clashes in Strait of Hormuz", "Bloomberg.com"),
         # 3 dicembre: articolo "di colore" con Hormuz nel titolo
         ("From Hormuz to Huang: the most mispronounced words of a difficult year", "Reuters"),
+        # 11 dicembre: storia personale e valuta indiana
+        ("A 67-year-old woman moved $100,000 from her IRA into gold the same day it hit an all-time "
+         "high. Now it's worth $71,125 and selling would lock in the loss", "Yahoo Finance"),
+        ("Rupee's anti-AI trade tailwind offers cushion against dollar's biggest rally this year",
+         "Bloomberg"),
     ]
     for title, source in bad:
         assert score(title, source) < config.INSTANT_THRESHOLD, title

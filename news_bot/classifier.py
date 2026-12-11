@@ -212,7 +212,7 @@ PUBLISHER_TIERS = {
     "politico": 2, "axios": 2, "marketwatch": 2, "kitco": 1, "kitco news": 1,
     "barron's": 2, "fox business": 2, "abc news": 2, "nbc news": 2, "cbs news": 2,
     "sky news": 2, "euronews": 2, "dw": 2, "france 24": 2, "the telegraph": 2,
-    "fxstreet": 3, "investing.com": 3, "investing": 3, "yahoo finance": 3, "seeking alpha": 3,
+    "fxstreet": 3, "investing.com": 3, "investing": 3, "yahoo finance": 4, "seeking alpha": 3,
     "oilprice": 3, "argus": 2, "s&p global": 2, "the wall street journal": 2,
     "fxempire": 3, "newsquawk": 3, "forexlive": 3, "benzinga": 3, "business insider": 3,
 }
@@ -346,7 +346,10 @@ _FOREIGN = re.compile(
     r"europe|european|ecb|euro ?zone|euro|germany|german|france|french|italy|italian|"
     r"britain|british|uk|u\.k\.|bank of england|boe|sterling|pound|swiss|switzerland|snb|"
     r"canada|canadian|mexico|mexican|brazil|turkey|turkish|ukraine|ukrainian|"
-    r"singapore|dubai|london|shanghai|swiss franc|loonie|aussie)(?![\w-])"
+    r"singapore|dubai|london|shanghai|swiss franc|loonie|aussie|"
+    r"rupee|rupees|won|peso|pesos|lira|ringgit|rupiah|baht|rand|real|reais|zloty|forint|"
+    r"krona|krone|franc|rouble|ruble|shekel|dirham|riyal|naira|cedi|emerging[- ]market|"
+    r"asian currencies|em currencies)(?![\w-])"
 )
 _AMERICAN = re.compile(
     r"(?<![\w-])(us|u\.s\.|usa|united states|american|america|fed|federal reserve|fomc|"
@@ -467,6 +470,10 @@ _NOT_PRICE_NEWS = re.compile(
     r"discounts?|jewel(le)?ry|jewellers?|retail demand|wedding|festive|"
     r"india|indian|rbi|lenders?|borrowers?|loans?|"
     r"years of history|history (tells|shows|says)|lessons?|should you|time to buy|opportunity|"
+    # storie personali e finanza personale ("una donna di 67 anni ha spostato l'IRA in oro...")
+    r"\d+-year-old|year-old|ira|401\(?k\)?|retirement|retiree|retire[ds]?|savings|nest egg|"
+    r"personal finance|millionaire|my|wife|husband|"
+    r"lock in|should i|"
     r"what .* (tell|tells|says|say) .*investors|investors? (should|must))(?![\w-])"
 )
 
