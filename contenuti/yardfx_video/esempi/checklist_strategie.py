@@ -1,4 +1,4 @@
-"""Checklist gratuita delle strategie base YardFX (quella che si manda a chi scrive CHECKLIST in privato).
+"""Checklist gratuita delle strategie base YardFX (quella che si manda in DM a chi commenta CHECKLIST).
 Pagine 1080x1350 (4:5, si mandano come foto in DM su Instagram e TikTok) + un PDF unico.
 Uso: python checklist_strategie.py CARTELLA_DI_USCITA
 Quando esce una nuova Strategia base, aggiungila in STRATS e rigenera."""
@@ -38,6 +38,14 @@ STRATS = [
      ['H1: massimi e minimi crescenti', 'Fibonacci dal minimo al massimo della spinta', 'Il prezzo torna nella zona e chiude una candela verde: entro buy a mercato', 'Stop loss sotto il minimo della spinta · Take profit sul massimo precedente'],
      ['H1: massimi e minimi decrescenti', 'Fibonacci dal massimo al minimo della spinta', 'Il prezzo risale nella zona e chiude una candela rossa: entro sell a mercato', 'Stop loss sopra il massimo della spinta · Take profit sul minimo precedente'],
      'Usare Fibonacci in laterale, senza una spinta chiara', 'Lo traccio solo dopo una spinta netta, a favore del trend di H1'),
+    ('8', 'Doppio minimo e doppio massimo', 'Time frame M15, sopra un livello importante di H1 · il prezzo sbatte due volte sullo stesso punto',
+     ['Due minimi quasi uguali con un massimo in mezzo', 'Una candela M15 chiude sopra quel massimo: entro buy a mercato', 'Stop loss sotto i due minimi', "Take profit: l'altezza della figura, misurata dalla rottura"],
+     ['Due massimi quasi uguali con un minimo in mezzo', 'Una candela M15 chiude sotto quel minimo: entro sell a mercato', 'Stop loss sopra i due massimi', "Take profit: l'altezza della figura, verso il basso"],
+     'Entrare sul secondo minimo (o massimo) prima della rottura', 'Aspetto la chiusura della candela oltre il livello in mezzo'),
+    ('9', 'Rottura e retest', 'H1 = direzione · M15 = entrata · il livello dove il prezzo si è fermato più volte',
+     ['H1: massimi e minimi crescenti', 'Candela M15 chiusa sopra la resistenza: rottura, non entro', 'Retest: torna sul livello e chiude verde sopra. Entro buy', 'Stop loss sotto il livello · Take profit: 2 volte il rischio'],
+     ['H1: massimi e minimi decrescenti', 'Candela M15 chiusa sotto il supporto: rottura, non entro', 'Retest: torna sul livello e chiude rossa sotto. Entro sell', 'Stop loss sopra il livello · Take profit: 2 volte il rischio'],
+     'Entrare sulla candela della rottura: spesso è una falsa rottura', 'Aspetto il retest e la candela di conferma. Se H1 è laterale, non opero'),
 ]
 PRIMA = ['Ho guardato la direzione su H1. Se è laterale, non opero',
          'So su quale time frame entro (di solito M15)',
@@ -80,7 +88,7 @@ pages = []
 img = paper(); d = ImageDraw.Draw(img); badge(img, W // 2, 250, 330)
 Y.mixed_title(d, [('la', 'serif', 100, Y.INK), ('CHECKLIST', 'big', 150, Y.GOLDK)], 600)
 d.text((W // 2, 700), 'delle strategie base', font=Y.F(Y.SERIF, 84), fill=Y.INK, anchor='mm')
-d.text((W // 2, 830), '7 STRATEGIE SULL\'ORO (XAUUSD)', font=Y.F(Y.BIG, 70), fill=Y.INK, anchor='mm')
+d.text((W // 2, 830), f'{len(STRATS)} STRATEGIE SULL\'ORO (XAUUSD)', font=Y.F(Y.BIG, 70), fill=Y.INK, anchor='mm')
 d.text((W // 2, 905), 'regole per comprare e per vendere, stop loss, take profit, trappole', font=Y.F(Y.SANS, 32), fill=Y.MUTE, anchor='mm')
 Y.stamp(img, 'GRATIS', (W // 2, 1060), 100, Y.RED, -4)
 d = ImageDraw.Draw(img); footer(d, 1); pages.append(img)
@@ -99,7 +107,7 @@ footer(d, 2); pages.append(img)
 for i, (n, name, intro, buy, sell, trap, fix) in enumerate(STRATS):
     img = paper(); d = ImageDraw.Draw(img); badge(img, W - 110, 105, 130)
     d.text((60, 70), f'STRATEGIA BASE #{n}', font=Y.F(Y.COND, 40), fill=Y.GOLDK, anchor='lm')
-    tf = Y.F(Y.BIG, 74 if len(name) < 22 else 60); d.text((60, 140), name.upper(), font=tf, fill=Y.INK, anchor='lm')
+    tf = Y.F(Y.BIG, 74 if len(name) < 22 else (60 if len(name) < 27 else 52)); d.text((60, 140), name.upper(), font=tf, fill=Y.INK, anchor='lm')
     yy = 205
     for r in wrap(d, intro, Y.F(Y.SERIF, 38), 900): d.text((60, yy), r, font=Y.F(Y.SERIF, 38), fill=Y.MUTE, anchor='lm'); yy += 44
     y = yy + 14
