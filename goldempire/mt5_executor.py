@@ -485,6 +485,37 @@ def balance_operations_total():
         return round(sum(float(d.profit) for d in deals if int(getattr(d, "type", -1)) == balance_type), 2)
 
 
+def closed_profit_between(start_utc, end_utc):
+    """
+    Profitto netto (profitto + commissioni + swap) delle operazioni sull'oro chiuse
+    tra due istanti UTC, nella valuta del conto. (profitto, valuta) o None.
+    """
+    _require_mt5()
+    with _MT5_LOCK:
+        tick = mt5.symbol_info_tick(MT5_SYMBOL)
+        server_now = int(getattr(tick, "time", 0) or 0)
+        offset = round((server_now - time.time()) / 900) * 900 if server_now else 0
+        deals = mt5.history_deals_get(start_utc - timedelta(days=2), end_utc + timedelta(days=2))
+        if deals is None:
+            return None
+        account = mt5.account_info()
+        currency = getattr(account, "currency", "") if account else ""
+        out_entries = {getattr(mt5, "DEAL_ENTRY_OUT", 1), getattr(mt5, "DEAL_ENTRY_OUT_BY", 3),
+                       getattr(mt5, "DEAL_ENTRY_INOUT", 2)}
+        start, end = start_utc.timestamp(), end_utc.timestamp()
+        total = 0.0
+        for d in deals:
+            if getattr(d, "symbol", MT5_SYMBOL) != MT5_SYMBOL:
+                continue
+            if int(getattr(d, "entry", -1)) not in out_entries:
+                continue
+            ts = int(getattr(d, "time", 0) or 0) - offset
+            if start <= ts < end:
+                total += (float(getattr(d, "profit", 0) or 0) + float(getattr(d, "commission", 0) or 0)
+                          + float(getattr(d, "swap", 0) or 0) + float(getattr(d, "fee", 0) or 0))
+        return round(total, 2), currency
+
+
 def server_time():
     """Ora del server MT5 (secondi), per confrontarla con position.time. 0 se non disponibile."""
     _require_mt5()

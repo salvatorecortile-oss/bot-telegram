@@ -123,6 +123,8 @@ I testi si modificano in `messages.py`.
 
 **Report:** le operazioni ancora aperte sono mostrate in pips ("+30 pips running", `REPORT_OPEN_IN_PIPS`) ; sotto il totale si
 può aggiungere una riga con `REPORT_LOT_NOTE` (di default nessuna).
+Sotto il totale pips c'è anche il **profitto reale del conto principale** letto da MT5, nella valuta del conto
+(`💶 Profitto conto (0,01 lotti): +24,51 €`, `REPORT_ACCOUNT_PROFIT=true`).
 
 **BE:** un'operazione chiusa tra −19,9 e +19,9 pips (TP escluso) è un BE: nel canale esce "OPERAZIONE CHIUSA A BE"
 (senza pips), nei report c'è la riga "⚪ BE" sotto "Perse". Le BE non contano nel win rate (vincenti ÷ (vincenti + perse)),

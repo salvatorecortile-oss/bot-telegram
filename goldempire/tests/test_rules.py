@@ -141,6 +141,22 @@ async def master():
         assert "pips\n\n💰 Flottante totale: +30 pips\n" in txt and "-0 pips" not in txt, txt
         p.price_current = p.price_open
 
+    # Report: riga con il profitto reale del conto (MT5, valuta del conto) sotto il totale pips
+    import time as _t
+    from types import SimpleNamespace as NS2
+    mt5.deals.append(NS2(ticket=9, order=0, position_id=9, entry=mt5.DEAL_ENTRY_OUT, price=0, reason=0, time_msc=0,
+                         volume=0.01, type=1, symbol="XAUUSD", profit=24.51, commission=0.0, swap=0.0,
+                         time=int(_t.time())))
+    real_info = mt5.account_info
+    mt5.account_info = lambda: NS2(login=0, server="X", balance=1000.0, equity=1000.0, margin_mode=2, currency="EUR")
+    rep = reports.daily_report_text(reports.now_italy().date())
+    assert "💶 Profitto conto (0,01 lotti): +24,51 €" in rep, rep
+    lines = rep.split("\n")
+    assert "TOT" in lines[lines.index("💶 Profitto conto (0,01 lotti): +24,51 €") - 1], rep
+    assert "Profitto conto" in reports.weekly_report_text(reports.now_italy().date())
+    assert "Profitto conto" in reports.monthly_report_text(reports.now_italy().date())
+    mt5.account_info = real_info
+
     # EXCLUDED_SIGNALS: 5.6 blocca solo il 5.6 (gli altri 5.x si aprono), 7 blocca tutta la famiglia 7
     main.EXCLUDED_SIGNALS = {5.6, 7.0}
     assert main.excluded_reason(5.6) and main.excluded_reason(7) and main.excluded_reason(7.1)

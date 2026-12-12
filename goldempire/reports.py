@@ -7,6 +7,7 @@ Report giornaliero / settimanale / mensile e buongiorno (orari Europe/Rome).
 - Mensile: ultimo giorno del mese alle 23:00 (operazioni chiuse dal giorno 1)
 """
 import calendar
+import re
 from datetime import datetime, time, timedelta, timezone
 
 try:
@@ -16,7 +17,7 @@ except Exception:  # Windows senza il pacchetto tzdata
     ITALY_TZ = None
 
 import database as db
-from config import PIP_SIZE, REPORT_LOT_NOTE, REPORT_OPEN_IN_PIPS
+from config import LOT_SIZE, PIP_SIZE, REPORT_ACCOUNT_PROFIT, REPORT_LOT_NOTE, REPORT_OPEN_IN_PIPS
 from messages import (
     DAILY_REPORT_TEMPLATE,
     MONTHLY_REPORT_TEMPLATE,
@@ -109,7 +110,36 @@ def _stats(rows):
     }
 
 
-def _render(template, **values):
+def _is_total_line(line):
+    """La riga "TOT ... PIPS" del report (non "Flottante totale")."""
+    return re.search(r"\bTOT\b", line.upper()) is not None and "PIPS" in line.upper()
+
+
+_CURRENCY = {"EUR": "€", "USD": "$", "GBP": "£"}
+
+
+def _account_profit_line(start_day, end_day_exclusive):
+    """'💶 Profitto conto (0,01 lotti): +24,51 €' dal conto MT5, oppure '' se non disponibile."""
+    if not REPORT_ACCOUNT_PROFIT:
+        return ""
+    try:
+        import mt5_executor as mt5x
+        start = _local_midnight(start_day).astimezone(timezone.utc)
+        end = _local_midnight(end_day_exclusive).astimezone(timezone.utc)
+        result = mt5x.closed_profit_between(start, end)
+    except Exception:
+        return ""
+    if result is None:
+        return ""
+    profit, currency = result
+    symbol = _CURRENCY.get(str(currency).upper(), str(currency))
+    icon = "💶" if symbol == "€" else "💵"
+    amount = f"{profit:+,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    lots = f"{LOT_SIZE:.2f}".replace(".", ",")
+    return f"{icon} Profitto conto ({lots} lotti): {amount} {symbol}"
+
+
+def _render(template, account_line="", **values):
     """Report con la riga BE: se il template di messages.py non ha {be}, la aggiunge sotto "Perse"."""
     text = template.format(**values)
     if "{be}" not in template:
@@ -119,10 +149,17 @@ def _render(template, **values):
                 lines.insert(i + 1, f"⚪ BE: {values['be']}")
                 break
         text = "\n".join(lines)
+    if account_line:
+        lines = text.split("\n")
+        for i, line in enumerate(lines):
+            if _is_total_line(line):
+                lines.insert(i + 1, account_line)
+                break
+        text = "\n".join(lines)
     if REPORT_LOT_NOTE:
         lines = text.split("\n")
         for i, line in enumerate(lines):
-            if "PIPS" in line.upper() and "TOT" in line.upper():
+            if _is_total_line(line):
                 lines.insert(i + 1, REPORT_LOT_NOTE)
                 break
         text = "\n".join(lines)
@@ -137,7 +174,8 @@ def _rows(start_day, end_day_exclusive):
 
 def daily_report_text(day):
     stats = _stats(_rows(day, day + timedelta(days=1)))
-    return _render(DAILY_REPORT_TEMPLATE, date=day.strftime("%d/%m/%Y"), **stats)
+    return _render(DAILY_REPORT_TEMPLATE, account_line=_account_profit_line(day, day + timedelta(days=1)),
+                   date=day.strftime("%d/%m/%Y"), **stats)
 
 
 def weekly_report_text(day):
@@ -145,14 +183,16 @@ def weekly_report_text(day):
     monday = day - timedelta(days=day.weekday())
     friday = monday + timedelta(days=4)
     stats = _stats(_rows(monday, monday + timedelta(days=7)))
-    return _render(WEEKLY_REPORT_TEMPLATE, date_range=f"{_fmt_day(monday)} - {_fmt_day(friday)}", **stats)
+    return _render(WEEKLY_REPORT_TEMPLATE, account_line=_account_profit_line(monday, monday + timedelta(days=7)),
+                   date_range=f"{_fmt_day(monday)} - {_fmt_day(friday)}", **stats)
 
 
 def monthly_report_text(day):
     first = day.replace(day=1)
     last = day.replace(day=calendar.monthrange(day.year, day.month)[1])
     stats = _stats(_rows(first, last + timedelta(days=1)))
-    return _render(MONTHLY_REPORT_TEMPLATE, date_range=f"{_fmt_day(first)} - {_fmt_day(last)}", **stats)
+    return _render(MONTHLY_REPORT_TEMPLATE, account_line=_account_profit_line(first, last + timedelta(days=1)),
+                   date_range=f"{_fmt_day(first)} - {_fmt_day(last)}", **stats)
 
 
 def due_messages(now):
