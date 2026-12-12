@@ -1,3 +1,4 @@
+import re
 """Kit grafico dello stile video YardFX (@yard.fx). Vedi ../GUIDA_STILE_YARDFX.md.
 
 Uso tipico in uno script di montaggio:
@@ -1474,6 +1475,12 @@ def cut_voice(mp3, words, last_idx, out, fade=0.12):
     (a metà silenzio, con dissolvenza), mai subito dopo la fine della parola. Ritorna la durata."""
     a = words[last_idx][2]; b = words[last_idx + 1][1] if last_idx + 1 < len(words) else a + 0.4
     cut = a + max(0.08, (b - a) * 0.5)
+    # i tempi delle parole sono approssimati: cerco il SILENZIO VERO nell'audio e taglio a metà di quello
+    s0 = max(0, a - 0.4); err = subprocess.run(['ffmpeg', '-ss', f'{s0:.3f}', '-t', f'{b - s0 + 0.4:.3f}', '-i', mp3, '-af', 'silencedetect=n=-40dB:d=0.08', '-f', 'null', '-'], capture_output=True, text=True).stderr
+    st = [s0 + float(x) for x in re.findall(r'silence_start: ([\d.]+)', err)]; en = [s0 + float(x) for x in re.findall(r'silence_end: ([\d.]+)', err)]
+    gaps = [(x, y) for x, y in zip(st, en) if y > a - 0.15 and x < b + 0.15 and x > s0 + 0.01]
+    if gaps:
+        x, y = max(gaps, key=lambda g: g[1] - g[0]); cut = (x + y) / 2
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', mp3, '-af', f'atrim=0:{cut:.3f},afade=t=out:st={cut - fade:.3f}:d={fade}', out], check=True)
     return cut
 
