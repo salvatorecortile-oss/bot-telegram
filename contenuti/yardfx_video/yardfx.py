@@ -1403,7 +1403,7 @@ def red_silhouette_bg(t):
 PRONUNCE = {
     'buy': 'bai', 'sell': 'sèl', 'trade': 'tréid', 'trader': 'tréider', 'trading': 'tréding', 'take': 'téik', 'profit': 'pròfit',
     'stop': 'stòp', 'loss': 'lòs', 'break-even': 'bréik ìven', 'breakeven': 'bréik ìven', 'spread': 'sprèd', 'pips': 'pips',
-    'trend': 'trènd', 'fed': 'Fèd', 'cpi': 'ci pi ài', 'nfp': 'ènne èffe pi', 'pce': 'pi ci i', 'pil': 'pil', 'rsi': 'èrre èsse i',
+    'trend': 'trènd', 'fed': 'Fèd', 'cpi': 'ci pi i', 'nfp': 'ènne èffe pi', 'pce': 'pi ci i', 'pil': 'pil', 'rsi': 'èrre èsse i',
     'ema': 'èma', 'atr': 'a ti èrre', 'h1': 'àcca uno', 'h4': 'àcca quattro', 'm15': 'èmme quindici', 'm5': 'èmme cinque',
     'xauusd': 'ics a u u ès di', 'limit': 'lìmit', 'link': 'link', 'bio': 'bìo', 'checklist': 'cèklist', 'stories': 'stòris',
     'follower': 'fòllower', 'community': 'comiùniti', 'retest': 'ritèst', 'news': 'niùs', 'spike': 'spàik', 'swing': 'suìng',
