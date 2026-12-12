@@ -1407,7 +1407,7 @@ PRONUNCE = {
     'ema': 'èma', 'atr': 'a ti èrre', 'h1': 'àcca uno', 'h4': 'àcca quattro', 'm15': 'èmme quindici', 'm5': 'èmme cinque',
     'xauusd': 'ics a u u ès di', 'limit': 'lìmit', 'link': 'link', 'bio': 'bìo', 'checklist': 'cèklist', 'stories': 'stòris',
     'follower': 'fòllower', 'community': 'comiùniti', 'retest': 'ritèst', 'news': 'niùs', 'spike': 'spàik', 'swing': 'suìng',
-    'scalping': 'scàlping', 'time': 'tàim', 'frame': 'frèim', 'pullback': 'pulbèk', 'range': 'rèinj', 'setup': 'setàp', 'bull': 'bul', 'bear': 'bèar', 'gold': 'gòld', 'dollar': 'dòllar', 'ok': 'okèi',
+    'scalping': 'scàlping', 'time': 'tàim', 'frame': 'frèim', 'pullback': 'pulbèk', 'pin': 'pin', 'bar': 'bàr', 'demo': 'dèmo', 'range': 'rèinj', 'setup': 'setàp', 'bull': 'bul', 'bear': 'bèar', 'gold': 'gòld', 'dollar': 'dòllar', 'ok': 'okèi',
 }
 def _speak(tok):
     """parola dello script -> parole lette dalla voce (stessa punteggiatura attaccata in fondo)"""
