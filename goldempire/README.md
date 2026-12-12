@@ -121,6 +121,9 @@ Quando è tutto ok metti `TRADING_ENABLED=true`.
 Se il PC era spento all'orario previsto, il messaggio parte appena il bot si riavvia (entro 3 ore). Ogni messaggio parte una sola volta.
 I testi si modificano in `messages.py`.
 
+**Report:** le operazioni ancora aperte sono mostrate in pips ("+30 pips running", `REPORT_OPEN_IN_PIPS`) e sotto il
+totale c'è la riga `REPORT_LOT_NOTE` ("Risultati calcolati a 0,01 lotti…").
+
 **BE:** un'operazione chiusa tra −19,9 e +19,9 pips (TP escluso) è un BE: nel canale esce "OPERAZIONE CHIUSA A BE"
 (senza pips), nei report c'è la riga "⚪ BE" sotto "Perse". Le BE non contano nel win rate (vincenti ÷ (vincenti + perse)),
 ma i loro pips restano nel TOT PIPS. Da +20 pips è vincente, da −20 è persa.

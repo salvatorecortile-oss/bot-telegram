@@ -76,6 +76,14 @@ RISK_MONTHLY_LOSS_PCT = float(os.getenv("RISK_MONTHLY_LOSS_PCT", "20") or 0)
 MIRROR_MANUAL = _bool("MIRROR_MANUAL", "false")
 # Copia: lotto = lotto del principale x questo numero (es. conto cent: 10 -> 0.01 diventa 0.10).
 MIRROR_LOT_MULTIPLIER = float(os.getenv("MIRROR_LOT_MULTIPLIER", "1") or 1)
+# Report: operazioni ancora aperte mostrate in pips ("+30 pips running") invece che in $/€.
+REPORT_OPEN_IN_PIPS = _bool("REPORT_OPEN_IN_PIPS", "true")
+# Report: riga aggiunta sotto il totale pips (vuoto = nessuna riga).
+REPORT_LOT_NOTE = os.getenv(
+    "REPORT_LOT_NOTE",
+    "ℹ️ Risultati calcolati a 0,01 lotti: con un lotto più grande crescono in proporzione.",
+).strip()
+
 # Operazioni aperte A MANO: salvate nel database come le altre (report, "ancora aperte",
 # chiusura nel canale). false = come prima (solo copia e messaggi).
 MANUAL_IN_REPORTS = _bool("MANUAL_IN_REPORTS", "true")

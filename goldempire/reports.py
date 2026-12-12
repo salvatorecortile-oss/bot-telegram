@@ -16,6 +16,7 @@ except Exception:  # Windows senza il pacchetto tzdata
     ITALY_TZ = None
 
 import database as db
+from config import PIP_SIZE, REPORT_LOT_NOTE, REPORT_OPEN_IN_PIPS
 from messages import (
     DAILY_REPORT_TEMPLATE,
     MONTHLY_REPORT_TEMPLATE,
@@ -57,24 +58,33 @@ def _open_list():
     positions = {}
     try:
         import mt5_executor as mt5x
-        positions = {int(p.ticket): (float(p.profit), float(p.volume)) for p in mt5x.get_bot_positions()}
+        positions = {int(p.ticket): p for p in mt5x.get_bot_positions()}
     except Exception:
         pass
 
     lines = []
     total = 0.0
+    shown = False
     for r in rows:
         line = f"• XAUUSD {r['direction']}"
-        info = positions.get(int(r["position_ticket"] or 0))
-        if info:
-            profit, volume = info
-            total += profit
-            line += f" {profit:+.2f} $"
+        p = positions.get(int(r["position_ticket"] or 0))
+        if p is not None:
+            shown = True
+            if REPORT_OPEN_IN_PIPS:
+                # Pips "running": uguali su ogni conto, non dipendono da lotto e valuta.
+                sign = 1 if r["direction"] == "BUY" else -1
+                pips = (float(p.price_current) - float(p.price_open)) * sign / PIP_SIZE
+                total += pips
+                line += f" {pips:+.0f} pips running"
+            else:
+                total += float(p.profit)
+                line += f" {float(p.profit):+.2f} $"
         lines.append(line)
 
     text = "\n".join(lines) + "\n"
-    if positions:
-        text += f"💰 Flottante totale: {total:+.2f} $\n"
+    if shown:
+        text += (f"💰 Flottante totale: {total:+.0f} pips\n" if REPORT_OPEN_IN_PIPS
+                 else f"💰 Flottante totale: {total:+.2f} $\n")
     return text
 
 
@@ -107,6 +117,13 @@ def _render(template, **values):
         for i, line in enumerate(lines):
             if "Perse:" in line:
                 lines.insert(i + 1, f"⚪ BE: {values['be']}")
+                break
+        text = "\n".join(lines)
+    if REPORT_LOT_NOTE:
+        lines = text.split("\n")
+        for i, line in enumerate(lines):
+            if "PIPS" in line.upper() and "TOT" in line.upper():
+                lines.insert(i + 1, REPORT_LOT_NOTE)
                 break
         text = "\n".join(lines)
     return text
