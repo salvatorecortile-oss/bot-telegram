@@ -75,7 +75,7 @@ def _open_list():
                 sign = 1 if r["direction"] == "BUY" else -1
                 pips = (float(p.price_current) - float(p.price_open)) * sign / PIP_SIZE
                 total += pips
-                line += f" {pips:+.0f} pips running"
+                line += f" {pips:+.0f} pips"
             else:
                 total += float(p.profit)
                 line += f" {float(p.profit):+.2f} $"
@@ -83,8 +83,8 @@ def _open_list():
 
     text = "\n".join(lines) + "\n"
     if shown:
-        text += (f"💰 Flottante totale: {total:+.0f} pips\n" if REPORT_OPEN_IN_PIPS
-                 else f"💰 Flottante totale: {total:+.2f} $\n")
+        text += (f"\n💰 Flottante totale: {total:+.0f} pips\n" if REPORT_OPEN_IN_PIPS
+                 else f"\n💰 Flottante totale: {total:+.2f} $\n")
     return text
 
 
