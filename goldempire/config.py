@@ -78,11 +78,8 @@ MIRROR_MANUAL = _bool("MIRROR_MANUAL", "false")
 MIRROR_LOT_MULTIPLIER = float(os.getenv("MIRROR_LOT_MULTIPLIER", "1") or 1)
 # Report: operazioni ancora aperte mostrate in pips ("+30 pips running") invece che in $/€.
 REPORT_OPEN_IN_PIPS = _bool("REPORT_OPEN_IN_PIPS", "true")
-# Report: riga aggiunta sotto il totale pips (vuoto = nessuna riga).
-REPORT_LOT_NOTE = os.getenv(
-    "REPORT_LOT_NOTE",
-    "ℹ️ Risultati calcolati a 0,01 lotti: con un lotto più grande crescono in proporzione.",
-).strip()
+# Report: riga facoltativa sotto il totale pips (vuoto = nessuna riga, di default).
+REPORT_LOT_NOTE = os.getenv("REPORT_LOT_NOTE", "").strip()
 
 # Operazioni aperte A MANO: salvate nel database come le altre (report, "ancora aperte",
 # chiusura nel canale). false = come prima (solo copia e messaggi).
