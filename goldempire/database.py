@@ -248,6 +248,11 @@ def set_setting(key, value):
         conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", (key, str(value)))
 
 
+def delete_signal(source_message_id):
+    with get_connection() as conn:
+        conn.execute("DELETE FROM signals WHERE source_message_id = ?", (int(source_message_id),))
+
+
 def get_by_position_ticket(position_ticket):
     """Segnale collegato a una posizione MT5 (qualsiasi stato), None se non c'e'."""
     with get_connection() as conn:

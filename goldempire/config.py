@@ -76,6 +76,10 @@ RISK_MONTHLY_LOSS_PCT = float(os.getenv("RISK_MONTHLY_LOSS_PCT", "20") or 0)
 MIRROR_MANUAL = _bool("MIRROR_MANUAL", "false")
 # Copia: lotto = lotto del principale x questo numero (es. conto cent: 10 -> 0.01 diventa 0.10).
 MIRROR_LOT_MULTIPLIER = float(os.getenv("MIRROR_LOT_MULTIPLIER", "1") or 1)
+# Operazioni aperte A MANO: salvate nel database come le altre (report, "ancora aperte",
+# chiusura nel canale). false = come prima (solo copia e messaggi).
+MANUAL_IN_REPORTS = _bool("MANUAL_IN_REPORTS", "true")
+
 # Operazione aperta senza SL (o senza TP): il primo SL/TP impostato MODIFICA il messaggio
 # di apertura nel canale invece di mandare un messaggio nuovo. false = messaggio nuovo.
 OPEN_EDIT_FIRST_LEVELS = _bool("OPEN_EDIT_FIRST_LEVELS", "true")

@@ -37,6 +37,7 @@ from config import (
     MAGIC_NUMBER,
     MAX_ENTRY_DISTANCE,
     MAX_SIGNAL_AGE_SECONDS,
+    MANUAL_IN_REPORTS,
     MIRROR_LOT_MULTIPLIER,
     OPEN_EDIT_FIRST_LEVELS,
     MIRROR_MANUAL,
@@ -180,7 +181,9 @@ def open_limit_reason(signal):
     excluded = excluded_reason(signal.get("signal_no"))
     if excluded:
         return excluded
-    same_dir = [r for r in db.get_open_signals() + db.get_pending_signals() if r["direction"] == direction]
+    # Le operazioni aperte a mano (salvate con numero negativo) non tolgono posto ai segnali.
+    same_dir = [r for r in db.get_open_signals() + db.get_pending_signals()
+                if r["direction"] == direction and r["source_message_id"] > 0]
     if MAX_PER_DIRECTION and len(same_dir) >= MAX_PER_DIRECTION:
         return f"gia' {len(same_dir)} operazioni {direction} aperte (massimo {MAX_PER_DIRECTION})"
     if ONE_PER_FAMILY and family is not None:
@@ -964,7 +967,12 @@ async def _follower_fallback(position, signals, used, server_now):
 
 async def adopt_manual_positions():
     open_rows = db.get_open_signals()
-    known = {int(r["position_ticket"]) for r in open_rows if r["position_ticket"]}
+    known = {int(r["position_ticket"]) for r in open_rows if r["position_ticket"] and r["source_message_id"] > 0}
+    # Operazioni manuali salvate senza segnale: se poi corrispondono a un segnale della sala, si collegano.
+    manual_rows = {int(r["position_ticket"]): r for r in open_rows
+                   if r["position_ticket"] and r["source_message_id"] < 0}
+    for ticket in manual_rows:
+        mt5x.register_ticket(ticket)
     # Copie identiche delle operazioni manuali del principale: le gestisce la copia, non i segnali.
     known_mirror = mirror_tickets()
     for ticket in known_mirror:
@@ -1012,6 +1020,8 @@ async def adopt_manual_positions():
             if found:
                 best, levels = found
         if best is None:
+            if int(position.ticket) in manual_rows:
+                continue  # gia' salvata come operazione manuale: va bene cosi'
             if int(position.ticket) not in _unmatched_logged:
                 _unmatched_logged.add(int(position.ticket))
                 logger.info(
@@ -1024,7 +1034,13 @@ async def adopt_manual_positions():
             continue
         _, message, signal = best
         used.add(message.id)
+        manual = manual_rows.get(int(position.ticket))
+        if manual is not None:
+            # Era salvata come manuale: passa sotto il segnale, con lo stesso messaggio nel canale.
+            db.delete_signal(manual["source_message_id"])
         db.insert_signal(message.id, signal)
+        if manual is not None and manual["destination_message_id"]:
+            db.set_destination_message(message.id, manual["destination_message_id"])
         mt5x.register_ticket(position.ticket)
         if levels is not None:
             # SL/TP del segnale (o gli ultimi del conto principale) messi sulla posizione.
@@ -1329,7 +1345,7 @@ async def master_mirror_once():
         state = {str(t): {"volume": float(p.volume), "sl": float(p.sl or 0), "tp": float(p.tp or 0)}
                  for t, p in manual.items()}
         db.set_setting("mirror_master_state", json.dumps(state))
-        logger.info("🪞 COPIA OPERAZIONI MANUALI attiva (%d gia' aperte non copiate).", len(state))
+        logger.info("🪞 Controllo operazioni manuali attivo (%d gia' aperte: non copiate ne' salvate).", len(state))
         return
     changed = False
     for ticket, p in manual.items():
@@ -1345,6 +1361,7 @@ async def master_mirror_once():
             state[key] = now
             changed = True
             await _manual_post_open(ticket, direction, float(p.price_open), now["sl"], now["tp"])
+            _save_manual_row(p, direction)
             continue
         if now["volume"] < old["volume"] - 1e-6:
             sync.publish(ticket, "MIRROR_PARTIAL", value=round(old["volume"] - now["volume"], 2),
@@ -1388,6 +1405,29 @@ async def master_mirror_once():
 # ---- Messaggi nel canale per le operazioni aperte A MANO sul principale ----
 # Se l'operazione viene collegata a un segnale della sala, da quel momento i messaggi
 # (SL, TP, chiusura) li manda la gestione normale del segnale, in reply allo stesso post.
+
+def _save_manual_row(position, direction):
+    """Operazione aperta a mano: record nel database (numero negativo = -ticket) come le altre."""
+    if not MANUAL_IN_REPORTS or _manual_linked(position.ticket):
+        return
+    row_id = -int(position.ticket)
+    db.insert_signal(row_id, {"signal_no": None, "direction": direction, "entry": float(position.price_open),
+                              "sl": float(position.sl or 0.0), "tp": float(position.tp or 0.0) or None,
+                              "order_type": "MANUAL"})
+    db.mark_opened(row_id, int(position.ticket), float(position.price_open), float(position.volume),
+                   float(position.sl or 0.0), float(position.tp or 0.0) or None)
+    db.mark_sent(f"adopted:{row_id}")
+    post = _manual_post(position.ticket)
+    if post:
+        db.set_destination_message(row_id, post["post"])
+        # Da qui SL/TP e chiusura li gestisce il record (messaggi in reply allo stesso post).
+        posts = _json_setting("mirror_posts")
+        posts.pop(str(int(position.ticket)), None)
+        db.set_setting("mirror_posts", json.dumps(posts))
+    mt5x.register_ticket(position.ticket)
+    logger.info("📒 Operazione manuale %s %s @ %.2f salvata nel database (report e chiusure)",
+                position.ticket, direction, float(position.price_open))
+
 
 def _manual_post(ticket):
     return _json_setting("mirror_posts").get(str(int(ticket)))
@@ -1444,6 +1484,21 @@ async def _manual_post_close(ticket, closed):
     posts = _json_setting("mirror_posts")
     post = posts.pop(str(int(ticket)), None)
     if post is None:
+        return
+    if MANUAL_IN_REPORTS and not _manual_linked(ticket) and closed:
+        # Operazione manuale aperta prima di questo aggiornamento: entra comunque nel report.
+        sign = 1 if post["direction"] == "BUY" else -1
+        row_id = -int(ticket)
+        db.insert_signal(row_id, {"signal_no": None, "direction": post["direction"], "entry": post["open"],
+                                  "sl": 0.0, "tp": None, "order_type": "MANUAL"})
+        db.mark_opened(row_id, int(ticket), post["open"], 0.0, 0.0, None)
+        db.set_destination_message(row_id, post["post"])
+        db.mark_sent(f"adopted:{row_id}")
+        db.set_setting("mirror_posts", json.dumps(posts))
+        await finalize_close(db.get_signal(row_id), "CLOSED_TP" if closed.get("is_tp") else
+                             "CLOSED_SL" if closed.get("is_sl") else "CLOSED_EXTERNAL", float(closed["price"]))
+        logger.info("📒 Operazione manuale %s salvata per i report (%+.1f pips)", ticket,
+                    (float(closed["price"]) - post["open"]) * sign / current_pip_size())
         return
     db.set_setting("mirror_posts", json.dumps(posts))
     if not PUBLISH_TO_CHANNEL or _manual_linked(ticket) or not closed:
@@ -1942,7 +1997,7 @@ async def main():
         tasks.append(asyncio.create_task(adopt_loop()))
         if sync.IS_FOLLOWER:
             tasks.append(asyncio.create_task(sync_follower_loop()))
-        if sync.IS_MASTER and MIRROR_MANUAL:
+        if not sync.IS_FOLLOWER and (MIRROR_MANUAL and sync.IS_MASTER or MANUAL_IN_REPORTS):
             tasks.append(asyncio.create_task(master_mirror_loop()))
         if (RISK_DAILY_LOSS_PCT or RISK_MONTHLY_LOSS_PCT) and not sync.IS_FOLLOWER:
             tasks.append(asyncio.create_task(risk_loop()))

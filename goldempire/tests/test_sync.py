@@ -181,6 +181,7 @@ async def master_mirror():
     db.init_database()
     main.MT5_READY = True
     main.MIRROR_MANUAL = True
+    main.MANUAL_IN_REPORTS = False      # prima parte: solo copia e messaggi (comportamento senza database)
     T = __import__("test_parser")
 
     def manual(direction, volume, sl, tp):
@@ -251,6 +252,42 @@ async def master_mirror():
         pass
     mt5.positions_get = real
     assert len([e for e in sync.read_after(0) if e["kind"] == "MIRROR_CLOSE"]) == 1
+    # MANUAL_IN_REPORTS=true: l'operazione manuale e' salvata nel database come le altre
+    main.MANUAL_IN_REPORTS = True
+    mt5.bid, mt5.ask = 4100.00, 4100.30
+    m4 = manual("SELL", 0.01, 4150.0, 0.0)
+    await main.master_mirror_once()
+    row = db.get_signal(-m4)
+    assert row and row["status"] == "OPENED" and row["position_ticket"] == m4 and row["destination_message_id"], row
+    open_post = row["destination_message_id"]
+    assert main.open_limit_reason({"signal_no": 4, "direction": "SELL"}) is None   # non toglie posto ai segnali
+    n = len(tg.sent)
+    mt5.positions[m4].sl = 4140.0
+    await main.master_mirror_once()
+    await _pass(main.monitor_closures)
+    assert len(tg.sent) == n + 1 and tg.sent[-1].reply_to == open_post and "4140" in tg.sent[-1].text, tg.sent[n:]
+    mt5.broker_close(m4, 4090.0, mt5.DEAL_REASON_EXPERT)
+    await main.master_mirror_once()
+    await _pass(main.monitor_closures)
+    row = db.get_signal(-m4)
+    assert row["status"] == "CLOSED_EXTERNAL" and abs(row["pips"] - 100) < 1e-6, row
+    assert len(tg.sent) == n + 2 and tg.sent[-1].reply_to == open_post and "PROFITTO" in tg.sent[-1].text
+    import reports
+    from datetime import date
+    rep = reports.daily_report_text(reports.now_italy().date())
+    assert "Vincenti: 1" in rep, rep
+    # Manuale salvata che poi corrisponde a un segnale della sala (stesso SL): passa sotto il segnale
+    sig = F.msg(60, T.ENTRA_56_BUY_REAL)
+    tg.history = [sig]
+    tg.dest_history = []
+    m5 = manual("BUY", 0.01, 3933.79, 0.0)
+    await main.master_mirror_once()
+    post5 = db.get_signal(-m5)["destination_message_id"]
+    await main.adopt_manual_positions()
+    assert db.get_signal(-m5) is None and db.get_signal(60)["position_ticket"] == m5, db.get_signal(60)
+    assert db.get_signal(60)["destination_message_id"] == post5
+    print("OK - principale: operazione manuale salvata nel database, SL e chiusura nel canale, nel report.")
+
     print("OK - principale: operazioni manuali (apertura, SL, parziale, chiusura) e parziali dei segnali scritti.")
 
 
@@ -277,11 +314,11 @@ async def follower_mirror():
     await _pass(main.sync_follower_loop, 2.5)
     mirror = json.loads(db.get_setting("mirror_map"))
     copies = [p for p in mt5.positions.values() if p.ticket != p40.ticket]
-    assert len(copies) == 2, copies                        # m1 aperta e poi chiusa; m2 e m3 ancora aperte
+    assert len(copies) == 3, copies                        # m1 e m4 aperte e chiuse; m2, m3, m5 ancora aperte
     c = copies[0]
     assert copies[1].sl == 4130.0 and copies[1].tp == 4000.0, copies[1]  # m3: SL/TP messi dopo, copiati
     assert c.type == mt5.POSITION_TYPE_BUY and c.volume == 0.02 and c.sl == 4060.0 and c.tp == 4200.0, c
-    assert len(mirror) == 2 and list(mirror.values()) == [c.ticket, copies[1].ticket], mirror
+    assert len(mirror) == 3 and list(mirror.values()) == [p.ticket for p in copies], mirror
     closed_m1 = [d for d in mt5.deals if d.entry == mt5.DEAL_ENTRY_OUT]
     assert len(closed_m1) >= 2                             # parziale + chiusura della copia di m1 (+ parziale del 40)
     assert p40.volume == 0.01 and db.get_signal(40)["volume"] == 0.01, (p40.volume, db.get_signal(40))
@@ -313,7 +350,7 @@ async def follower_mirror():
     import sync
     db.set_setting("sync_last_id:" + os.path.normcase(os.path.abspath(sync.SYNC_FILE)), 10 ** 6)
     await _pass(main.sync_follower_loop, 2.5)
-    assert p40.volume == 0.01 and len(json.loads(db.get_setting("mirror_map"))) == 2
+    assert p40.volume == 0.01 and len(json.loads(db.get_setting("mirror_map"))) == 3
     print("OK - copia: operazione manuale del principale aperta identica (lotto, SL, TP), parziale e chiusura copiate.")
 
 
