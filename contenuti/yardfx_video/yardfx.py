@@ -1404,7 +1404,7 @@ def red_silhouette_bg(t):
 PRONUNCE = {
     'buy': 'bai', 'sell': 'sèl', 'trade': 'tréid', 'trader': 'tréider', 'trading': 'tréding', 'take': 'téik', 'profit': 'pròfit',
     'stop': 'stòp', 'loss': 'lòs', 'break-even': 'bréik ìven', 'breakeven': 'bréik ìven', 'spread': 'sprèd', 'pips': 'pips',
-    'trend': 'trènd', 'fed': 'Fèd', 'cpi': 'ci pi i', 'nfp': 'ènne èffe pi', 'pce': 'pi ci i', 'pil': 'pil', 'rsi': 'èrre èsse i',
+    'trend': 'trènd', 'fed': 'Fèd', 'cpi': 'ci pi i', 'nfp': 'ènne èffe pi', 'pce': 'pi ci i', 'ppi': 'pi pi i', 'pmi': 'pi èmme i', 'pil': 'pil', 'rsi': 'èrre èsse i',
     'ema': 'èma', 'atr': 'a ti èrre', 'h1': 'àcca uno', 'h4': 'àcca quattro', 'm15': 'èmme quindici', 'm5': 'èmme cinque',
     'xauusd': 'ics a u u ès di', 'limit': 'lìmit', 'link': 'link', 'bio': 'bìo', 'checklist': 'cèklist', 'stories': 'stòris',
     'follower': 'fòllower', 'community': 'comiùniti', 'retest': 'ritèst', 'news': 'niùs', 'spike': 'spàik', 'swing': 'suìng',
@@ -1441,6 +1441,14 @@ def voice_speechify(script_path, out_dir, voice='salvatore', gap=0.45, model='si
             if n.get('type') == 'word': ws.append(n)
             for c in n.get('chunks', []) or []: walk(c)
         walk(j['speech_marks'])
+        # a volte Speechify unisce due parole in un solo segno (es. '3641 mi'): le divido a tempo uguale
+        ex = []
+        for w in ws:
+            parts = str(w.get('value', '')).split()
+            if len(parts) <= 1: ex.append(w); continue
+            s0, e0 = w['start_time'], w['end_time']; step = (e0 - s0) / len(parts)
+            for q in range(len(parts)): ex.append({'start_time': s0 + q * step, 'end_time': s0 + (q + 1) * step})
+        ws = ex
         if len(ws) != sum(len(sp) for sp in spoken): raise ValueError(f'paragrafo {k}: {len(ws)} parole da Speechify, {sum(len(sp) for sp in spoken)} mandate')
         marks = []; i = 0
         for tok, sp in zip(toks, spoken):   # le parole lette in più pezzi tornano una sola parola dello script
