@@ -1399,13 +1399,15 @@ def red_silhouette_bg(t):
 
 # ---------------- VOCE con Speechify (dal 18/11/2026: voce «salvatore») ----------------
 # PRONUNCE: parole che Speechify legge con accento inglese o storpiate. A sinistra come si scrive (minuscolo,
-# senza punteggiatura), a destra come deve leggerla la voce italiana (scritto all'italiana, parole separate da spazio).
+# senza punteggiatura), a destra come deve leggerla la voce italiana (scritto all'italiana).
+# SIGLE (regola del 12/12): scritte come UNA PAROLA SOLA con l'accento sull'ultima lettera (PPI -> pipiì, CPI -> cipiì),
+# così la voce le dice di seguito, veloci e naturali. Mai lettere separate da spazi o virgole: le scandisce a rallentatore.
 # A schermo e nei sottotitoli resta la parola originale. Aggiungi qui ogni parola nuova che suona male.
 PRONUNCE = {
     'buy': 'bai', 'sell': 'sèl', 'trade': 'tréid', 'trader': 'tréider', 'trading': 'tréding', 'take': 'téik', 'profit': 'pròfit',
     'stop': 'stòp', 'loss': 'lòs', 'break-even': 'bréik ìven', 'breakeven': 'bréik ìven', 'spread': 'sprèd', 'pips': 'pips',
-    'trend': 'trènd', 'fed': 'Fèd', 'cpi': 'ci pi i', 'nfp': 'ènne èffe pi', 'pce': 'pi ci i', 'ppi': 'pi, pi, i', 'pmi': 'pi, èmme, i', 'pil': 'pil', 'rsi': 'èrre èsse i',
-    'ema': 'èma', 'atr': 'a ti èrre', 'h1': 'àcca uno', 'h4': 'àcca quattro', 'm15': 'èmme quindici', 'm5': 'èmme cinque',
+    'trend': 'trènd', 'fed': 'Fèd', 'cpi': 'cipiì', 'nfp': 'ennèffepì', 'pce': 'picìi', 'ppi': 'pipiì', 'pmi': 'piemmeì', 'pil': 'pil', 'rsi': 'erresseì',
+    'ema': 'èma', 'atr': 'atierre', 'h1': 'àcca uno', 'h4': 'àcca quattro', 'm15': 'èmme quindici', 'm5': 'èmme cinque',
     'xauusd': 'ics a u u ès di', 'limit': 'lìmit', 'link': 'link', 'bio': 'bìo', 'checklist': 'cèklist', 'stories': 'stòris',
     'follower': 'fòllower', 'community': 'comiùniti', 'retest': 'ritèst', 'news': 'niùs', 'spike': 'spàik', 'swing': 'suìng',
     'scalping': 'scàlping', 'time': 'tàim', 'frame': 'frèim', 'pullback': 'pulbèk', 'pin': 'pin', 'bar': 'bàr', 'demo': 'dèmo', 'range': 'rèinj', 'setup': 'setàp', 'bull': 'bul', 'bear': 'bèar', 'gold': 'gòld', 'dollar': 'dòllar', 'ok': 'okèi',
@@ -1419,62 +1421,40 @@ def _speak(tok):
 
 def voice_speechify(script_path, out_dir, voice='salvatore', gap=0.45, model='simba-3.5', even=True):
     """Genera voce.mp3 e words.json in out_dir leggendo script.txt (paragrafi separati da riga vuota).
-    Una richiesta per paragrafo (pausa naturale di `gap` secondi tra i paragrafi); i tempi di ogni parola
-    arrivano da Speechify (speech marks), quindi niente allineamento da fare.
-    PRONUNCIA: ogni parola del dizionario PRONUNCE viene mandata alla voce scritta all'italiana (tutto con accento italiano),
-    ma in words.json resta la parola originale. Lingua sempre it-IT.
-    even=True (regola del 12/12): tutti i paragrafi allo STESSO VOLUME (stessa loudness) e alla STESSA VELOCITÀ
-    (lettere al secondo uguali alla mediana, correzione fino a ±15%), poi un compressore leggero: niente pezzi
-    più forti/più piano o più veloci/più lenti.
+    UNA SOLA RICHIESTA per tutto lo script (regola del 12/12): la voce tiene lo stesso ritmo e lo stesso tono dall'inizio
+    alla fine. NIENTE velocità ritoccate a pezzi (il vecchio sistema a paragrafi rendeva alcune parti più lente e altre più
+    veloci). Le pause tra i paragrafi le fa la voce da sola sul punto; dopo si accorciano tutte uguali con trim.py.
+    PRONUNCIA: ogni parola del dizionario PRONUNCE viene mandata alla voce scritta all'italiana, ma in words.json resta
+    la parola originale. Lingua sempre it-IT.
+    even=True: volume portato a -16 LUFS con un compressore leggero (niente parole più forti o più piano).
     FINALI DIVERSI TIKTOK/INSTAGRAM: la frase solo per Instagram va in un PARAGRAFO A PARTE, e la voce TikTok si taglia
-    con cut_voice() nella pausa tra i due paragrafi (mai a metà frase).
-    La chiave API NON sta qui: la mette il proxy della sessione sulle richieste a api.speechify.ai."""
-    txt = open(script_path).read().strip(); paras = txt.split('\n\n'); used = 0; raw = []
-    for k, p in enumerate(paras):
-        toks = p.split(); spoken = [_speak(x) for x in toks]
-        body = json.dumps({"input": ' '.join(w for sp in spoken for w in sp), "voice_id": voice, "audio_format": "wav", "language": "it-IT", "model": model})
-        r = subprocess.run(['curl', '-sS', '-X', 'POST', 'https://api.speechify.ai/v1/audio/speech', '-H', 'Content-Type: application/json', '-d', body], capture_output=True, text=True)
-        j = json.loads(r.stdout); used += j.get('billable_characters_count', 0)
-        wav = os.path.join(out_dir, f'_p{k}.wav'); open(wav, 'wb').write(base64.b64decode(j['audio_data']))
-        ws = []
-        def walk(n):
-            if n.get('type') == 'word': ws.append(n)
-            for c in n.get('chunks', []) or []: walk(c)
-        walk(j['speech_marks'])
-        # a volte Speechify unisce due parole in un solo segno (es. '3641 mi'): le divido a tempo uguale
-        ex = []
-        for w in ws:
-            parts = str(w.get('value', '')).split()
-            if len(parts) <= 1: ex.append(w); continue
-            s0, e0 = w['start_time'], w['end_time']; step = (e0 - s0) / len(parts)
-            for q in range(len(parts)): ex.append({'start_time': s0 + q * step, 'end_time': s0 + (q + 1) * step})
-        ws = ex
-        if len(ws) != sum(len(sp) for sp in spoken): raise ValueError(f'paragrafo {k}: {len(ws)} parole da Speechify, {sum(len(sp) for sp in spoken)} mandate')
-        marks = []; i = 0
-        for tok, sp in zip(toks, spoken):   # le parole lette in più pezzi tornano una sola parola dello script
-            marks.append([tok, ws[i]['start_time'] / 1000, ws[i + len(sp) - 1]['end_time'] / 1000]); i += len(sp)
-        raw.append((wav, marks, sum(c.isalpha() for c in p)))
-    # velocità uguale: lettere al secondo di ogni paragrafo (dal primo all'ultimo suono di parola)
-    rates = [n / max(0.3, m[-1][2] - m[0][1]) for _, m, n in raw]; med = sorted(rates)[len(rates) // 2]
-    words = []; t = 0.0; files = []
-    for k, (wav, marks, n) in enumerate(raw):
-        f = min(1.15, max(0.87, med / rates[k])) if even else 1.0
-        if abs(f - 1) < 0.04: f = 1.0
-        nw = os.path.join(out_dir, f'_n{k}.wav')
-        flt = (f'atempo={f:.4f},' if f != 1.0 else '') + ('loudnorm=I=-18:TP=-2:LRA=7' if even else 'anull') + ',aresample=44100'
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', wav, '-af', flt, '-ac', '1', nw], check=True)
-        dur = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', nw], capture_output=True, text=True).stdout)
-        for tok, a, b in marks: words.append([tok, round(t + a / f, 3), round(t + b / f, 3)])
-        files.append(nw); t += dur + gap
-    sil = os.path.join(out_dir, '_sil.wav')
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=mono', '-t', str(gap), sil], check=True)
-    lst = []
-    for i, f in enumerate(files):
-        lst.append(f"file '{f}'")
-        if i < len(files) - 1: lst.append(f"file '{sil}'")
-    lp = os.path.join(out_dir, '_list.txt'); open(lp, 'w').write('\n'.join(lst))
-    comp = 'acompressor=threshold=-22dB:ratio=2.5:attack=8:release=120:makeup=2' if even else 'anull'
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lp, '-af', comp, '-c:a', 'libmp3lame', '-q:a', '2', os.path.join(out_dir, 'voce.mp3')], check=True)
+    con cut_voice() nel silenzio tra i due paragrafi (mai a metà frase).
+    `gap` non si usa più (resta per compatibilità). La chiave API NON sta qui: la mette il proxy della sessione."""
+    txt = open(script_path).read().strip(); paras = [p.strip() for p in txt.split('\n\n') if p.strip()]
+    toks = [x for p in paras for x in p.split()]; spoken = [_speak(x) for x in toks]
+    text = '\n\n'.join(' '.join(w for x in p.split() for w in _speak(x)) for p in paras)
+    body = json.dumps({"input": text, "voice_id": voice, "audio_format": "wav", "language": "it-IT", "model": model})
+    r = subprocess.run(['curl', '-sS', '-X', 'POST', 'https://api.speechify.ai/v1/audio/speech', '-H', 'Content-Type: application/json', '-d', body], capture_output=True, text=True)
+    j = json.loads(r.stdout); used = j.get('billable_characters_count', 0)
+    wav = os.path.join(out_dir, '_voce.wav'); open(wav, 'wb').write(base64.b64decode(j['audio_data']))
+    ws = []
+    def walk(n):
+        if n.get('type') == 'word': ws.append(n)
+        for c in n.get('chunks', []) or []: walk(c)
+    walk(j['speech_marks'])
+    ex = []   # a volte Speechify unisce due parole in un solo segno (es. '3641 mi'): le divido a tempo uguale
+    for w in ws:
+        parts = str(w.get('value', '')).split()
+        if len(parts) <= 1: ex.append(w); continue
+        s0, e0 = w['start_time'], w['end_time']; step = (e0 - s0) / len(parts)
+        for q in range(len(parts)): ex.append({'start_time': s0 + q * step, 'end_time': s0 + (q + 1) * step})
+    ws = ex
+    if len(ws) != sum(len(sp) for sp in spoken): raise ValueError(f'{len(ws)} parole da Speechify, {sum(len(sp) for sp in spoken)} mandate')
+    words = []; i = 0
+    for tok, sp in zip(toks, spoken):
+        words.append([tok, round(ws[i]['start_time'] / 1000, 3), round(ws[i + len(sp) - 1]['end_time'] / 1000, 3)]); i += len(sp)
+    flt = 'loudnorm=I=-16:TP=-1.5:LRA=7,acompressor=threshold=-22dB:ratio=2:attack=10:release=150,aresample=44100' if even else 'aresample=44100'
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', wav, '-af', flt, '-ac', '1', '-c:a', 'libmp3lame', '-q:a', '2', os.path.join(out_dir, 'voce.mp3')], check=True)
     json.dump(words, open(os.path.join(out_dir, 'words.json'), 'w'), ensure_ascii=False)
     return words, used
 
