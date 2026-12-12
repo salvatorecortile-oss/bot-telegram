@@ -137,7 +137,8 @@ async def master():
         p = mt5.positions[rows_open[0]["position_ticket"]]
         p.price_current = p.price_open + (3.0 if rows_open[0]["direction"] == "BUY" else -3.0)
         txt = reports._open_list()
-        assert "+30 pips\n\n💰 Flottante totale: +30 pips\n" in txt and "running" not in txt, txt
+        assert f"• XAUUSD {rows_open[0]['direction']} +30 pips\n" in txt and "running" not in txt, txt
+        assert "pips\n\n💰 Flottante totale: +30 pips\n" in txt and "-0 pips" not in txt, txt
         p.price_current = p.price_open
 
     # EXCLUDED_SIGNALS: 5.6 blocca solo il 5.6 (gli altri 5.x si aprono), 7 blocca tutta la famiglia 7
