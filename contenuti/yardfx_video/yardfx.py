@@ -1721,3 +1721,15 @@ def zoom_to(img, box, prog, out_size=(W, H)):
     s = max((x1 - x0) / W, (y1 - y0) / H); bw, bh = W * s, H * s
     fx0 = 0 + (cx - bw / 2 - 0) * a; fy0 = 0 + (cy - bh / 2) * a; fw = W + (bw - W) * a; fh = H + (bh - H) * a
     return img.crop((int(fx0), int(fy0), int(fx0 + fw), int(fy0 + fh))).resize(out_size, Image.LANCZOS)
+
+
+def cover_frame(img, top=240, bot=1680):
+    """Cornice oro arrotondata con alone per le copertine (scelta da Salvatore il 13/12, variante C).
+    Sta nella fascia 3:4 (y 240-1680) che TikTok e Instagram mostrano nella griglia del profilo,
+    così ogni video si stacca dagli altri. Va applicata per ULTIMA, sulla copertina finita:
+        cop = Y.cover_frame(cop); cop.save('copertina.png')"""
+    img = img.convert('RGB'); box = (24, top + 24, W - 25, bot - 25)
+    glow = Image.new('L', img.size, 0); ImageDraw.Draw(glow).rounded_rectangle(box, radius=40, outline=255, width=14)
+    img = Image.composite(Image.new('RGB', img.size, GOLD), img, glow.filter(ImageFilter.GaussianBlur(14)).point(lambda v: v // 2))
+    ImageDraw.Draw(img).rounded_rectangle(box, radius=40, outline=GOLD, width=8)
+    return img

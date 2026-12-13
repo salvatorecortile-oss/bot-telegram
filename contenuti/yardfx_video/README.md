@@ -154,7 +154,7 @@ Dopo la call to action con i 4 paletti:
 
 - Effetti sonori: boom, whoosh, trin sul riflesso, whoosh sull'aereo, pop, stamp e coin.
 - Allunga la durata di circa 4 s dopo la voce.
-- Il logo va anche in piccolo sulla **copertina**, che deve essere diversa dal primo fotogramma e avere **sfondo nero** (regola dell'11/12: sulla griglia di TikTok e Instagram le visualizzazioni si leggono meglio).
+- Il logo va anche in piccolo sulla **copertina**, che deve essere diversa dal primo fotogramma e avere **sfondo nero** (regola dell'11/12: sulla griglia di TikTok e Instagram le visualizzazioni si leggono meglio) con la **cornice oro arrotondata** `Y.cover_frame(img)` applicata per ultima (regola del 13/12: sulla griglia i video neri si attaccavano, la cornice li stacca; sta nella fascia 3:4 y 240–1680 che la griglia mostra).
 - **Voce (regole del 12/12, dopo il recap 7–11 dicembre):**
   1. Tutto con pronuncia **italiana**: `Y.voice_speechify` manda alla voce le parole del dizionario `Y.PRONUNCE` scritte all'italiana (buy → bai, CPI → cipiì, PPI → pipiì, H1 → àcca uno…). Le **sigle** si scrivono come una parola sola con l'accento sull'ultima lettera, così la voce le dice di seguito e veloci: mai lettere separate da spazi o virgole, le scandisce a rallentatore (errore dell'anteprima del 14/12), mentre a schermo resta la parola vera. Ogni parola nuova che suona inglese o storpiata va aggiunta al dizionario prima di generare.
   2. **Stesso ritmo e stesso volume dall'inizio alla fine**: `voice_speechify` fa UNA SOLA richiesta per tutto lo script (niente pezzi generati a parte, niente velocità ritoccate paragrafo per paragrafo: facevano parti più lente e parti più veloci) e porta il volume a -16 LUFS con un compressore leggero. Dopo, solo `trim.py`: accorcia le pause e accelera tutto della stessa quantità (TEMPO 1.08).
@@ -211,7 +211,7 @@ Lo stile attuale piace a Salvatore: non va stravolto. Ogni tanto, senza forzare,
 ## 5. Controllo e render
 1. Guarda `Y.contact_sheet` con un fotogramma per scena, più t=0 e la chiusura. Correggi testi sovrapposti, tagliati o in conflitto con i sottotitoli.
 2. Fai il render con `Y.render(frame, durata_voce + 2.5, 'voce.mp3', 'video.mp4')`. Per mindset e meme usa `Y.music_pad(durata, 'base.m4a')` come audio.
-3. Fai la copertina 1080x1920 con sfondo nero e le scritte nella fascia centrale.
+3. Fai la copertina 1080x1920 con sfondo nero e le scritte nella fascia centrale, poi applica per ultima `Y.cover_frame(img)` (cornice oro).
 4. Manda tutti i file in chat e pubblica con Zernio, come chiede il prompt.
 
 ## 6. Libreria delle tecniche (studio del 18/11/2026, 7 video di riferimento)
