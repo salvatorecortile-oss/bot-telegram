@@ -157,6 +157,26 @@ async def master():
     assert "Profitto conto" in reports.monthly_report_text(reports.now_italy().date())
     mt5.account_info = real_info
 
+    # Report dallo STORICO MT5: conta TUTTE le operazioni chiuse sul conto, anche aperte a mano
+    def deal(pos, entry, typ, price, vol=0.01, ts=None):
+        return NS2(ticket=pos * 10 + entry, order=0, position_id=pos, entry=entry, type=typ, price=price, reason=0,
+                   time_msc=0, volume=vol, symbol="XAUUSD", profit=0.0, commission=0.0, swap=0.0,
+                   time=ts or int(_t.time()))
+    saved = list(mt5.deals)
+    mt5.deals = [deal(901, 0, 1, 3701.75), deal(901, 1, 0, 3684.81),   # SELL +169,4 (vinta)
+                 deal(902, 0, 0, 3708.80), deal(902, 1, 1, 3683.37),   # BUY -254,3 (persa)
+                 deal(903, 0, 1, 3684.49), deal(903, 1, 0, 3684.81),   # SELL -3,2 (BE, a mano)
+                 deal(904, 0, 0, 3700.00, ts=int(_t.time()) - 86400 * 3), deal(904, 1, 1, 3710.00, ts=int(_t.time()) - 86400 * 3)]
+    mt5.account_info = lambda: NS2(login=0, server="X", balance=1000.0, equity=1000.0, margin_mode=2, currency="EUR")
+    reports.REPORT_FROM_MT5 = True
+    rep = reports.daily_report_text(reports.now_italy().date())
+    assert "Operazioni chiuse: 3" in rep and "Vincenti: 1" in rep and "Perse: 1" in rep and "BE: 1" in rep, rep
+    assert "TOT -88 PIPS" in rep, rep
+    n_open = len([p for p in mt5.positions.values()])
+    assert f"Operazioni ancora aperte: {n_open}" in rep, rep
+    mt5.deals = saved
+    mt5.account_info = real_info
+
     # EXCLUDED_SIGNALS: 5.6 blocca solo il 5.6 (gli altri 5.x si aprono), 7 blocca tutta la famiglia 7
     main.EXCLUDED_SIGNALS = {5.6, 7.0}
     assert main.excluded_reason(5.6) and main.excluded_reason(7) and main.excluded_reason(7.1)

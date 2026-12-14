@@ -78,6 +78,9 @@ MIRROR_MANUAL = _bool("MIRROR_MANUAL", "false")
 MIRROR_LOT_MULTIPLIER = float(os.getenv("MIRROR_LOT_MULTIPLIER", "1") or 1)
 # Report: operazioni ancora aperte mostrate in pips ("+30 pips running") invece che in $/€.
 REPORT_OPEN_IN_PIPS = _bool("REPORT_OPEN_IN_PIPS", "true")
+# Report: operazioni prese dallo STORICO di MT5 del conto (tutte quelle chiuse, anche a mano)
+# invece che dal database del bot. false = dal database.
+REPORT_FROM_MT5 = _bool("REPORT_FROM_MT5", "true")
 # Report: riga con il profitto reale del conto (da MT5, nella valuta del conto) sotto il totale pips.
 REPORT_ACCOUNT_PROFIT = _bool("REPORT_ACCOUNT_PROFIT", "true")
 # Report: riga facoltativa sotto il totale pips (vuoto = nessuna riga, di default).

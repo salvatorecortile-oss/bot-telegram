@@ -121,6 +121,10 @@ Quando è tutto ok metti `TRADING_ENABLED=true`.
 Se il PC era spento all'orario previsto, il messaggio parte appena il bot si riavvia (entro 3 ore). Ogni messaggio parte una sola volta.
 I testi si modificano in `messages.py`.
 
+**Report dallo storico MT5** (`REPORT_FROM_MT5=true`, di default): il bot che pubblica conta le operazioni chiuse
+e quelle aperte leggendole direttamente da MT5 del suo conto, quindi il report corrisponde sempre al conto (anche
+le operazioni aperte a mano o a bot spento). Se MT5 non risponde usa il database del bot.
+
 **Report:** le operazioni ancora aperte sono mostrate in pips ("+30 pips running", `REPORT_OPEN_IN_PIPS`) ; sotto il totale si
 può aggiungere una riga con `REPORT_LOT_NOTE` (di default nessuna).
 Sotto il totale pips c'è anche il **profitto reale del conto principale** letto da MT5, nella valuta del conto

@@ -17,7 +17,8 @@ except Exception:  # Windows senza il pacchetto tzdata
     ITALY_TZ = None
 
 import database as db
-from config import LOT_SIZE, PIP_SIZE, REPORT_ACCOUNT_PROFIT, REPORT_LOT_NOTE, REPORT_OPEN_IN_PIPS
+from config import (LOT_SIZE, PIP_SIZE, REPORT_ACCOUNT_PROFIT, REPORT_FROM_MT5, REPORT_LOT_NOTE,
+                    REPORT_OPEN_IN_PIPS)
 from messages import (
     DAILY_REPORT_TEMPLATE,
     MONTHLY_REPORT_TEMPLATE,
@@ -49,9 +50,23 @@ def _fmt_day(day):
     return f"{day.day} {_MONTHS[day.month]}"
 
 
-def _open_list():
+def _open_positions_mt5():
+    """Posizioni aperte sull'oro sul conto (tutte, anche a mano) come righe del report, o None."""
+    if not REPORT_FROM_MT5:
+        return None
+    try:
+        import mt5_executor as mt5x
+        positions = mt5x.get_symbol_positions_checked()
+    except Exception:
+        return None
+    return [{"direction": "BUY" if int(p.type) == 0 else "SELL", "position_ticket": int(p.ticket), "pos": p}
+            for p in positions]
+
+
+def _open_list(rows=None):
     """Elenco delle operazioni aperte, con lotti e profitto/perdita attuale da MT5."""
-    rows = db.get_open_signals()
+    if rows is None:
+        rows = db.get_open_signals()
     if not rows:
         return ""
 
@@ -68,7 +83,7 @@ def _open_list():
     shown = False
     for r in rows:
         line = f"• XAUUSD {r['direction']}"
-        p = positions.get(int(r["position_ticket"] or 0))
+        p = r.get("pos") or positions.get(int(r["position_ticket"] or 0))
         if p is not None:
             shown = True
             if REPORT_OPEN_IN_PIPS:
@@ -93,7 +108,7 @@ def _is_be(r):
     return r["status"] == "CLOSED_BE" or abs(r["pips"]) < _BE_PIPS
 
 
-def _stats(rows):
+def _stats(rows, open_rows=None):
     operations = len(rows)
     wins = sum(1 for r in rows if not _is_be(r) and r["pips"] > 0)
     losses = sum(1 for r in rows if not _is_be(r) and r["pips"] < 0)
@@ -105,8 +120,8 @@ def _stats(rows):
         "win_rate": (wins / (wins + losses) * 100.0) if (wins + losses) else 0.0,
         "pips": sum(r["pips"] for r in rows),
         # Operazioni ancora aperte al momento del report.
-        "open_operations": len(db.get_open_signals()),
-        "open_list": _open_list(),
+        "open_operations": len(open_rows) if open_rows is not None else len(db.get_open_signals()),
+        "open_list": _open_list(open_rows),
     }
 
 
@@ -169,11 +184,24 @@ def _render(template, account_line="", **values):
 def _rows(start_day, end_day_exclusive):
     start = _local_midnight(start_day).astimezone(timezone.utc)
     end = _local_midnight(end_day_exclusive).astimezone(timezone.utc)
+    if REPORT_FROM_MT5:
+        # Le operazioni vere del conto: tutte quelle chiuse su MT5, anche aperte a mano.
+        try:
+            import mt5_executor as mt5x
+            closed = mt5x.closed_positions_between(start, end)
+            if closed is not None:
+                return [{"status": "CLOSED_MT5", "pips": r["pips"], "direction": r["direction"]} for r in closed]
+        except Exception:
+            pass
     return db.get_closed_between(start, end)
 
 
+def _report_stats(start_day, end_day_exclusive):
+    return _stats(_rows(start_day, end_day_exclusive), _open_positions_mt5())
+
+
 def daily_report_text(day):
-    stats = _stats(_rows(day, day + timedelta(days=1)))
+    stats = _report_stats(day, day + timedelta(days=1))
     return _render(DAILY_REPORT_TEMPLATE, account_line=_account_profit_line(day, day + timedelta(days=1)),
                    date=day.strftime("%d/%m/%Y"), **stats)
 
@@ -182,7 +210,7 @@ def weekly_report_text(day):
     """Settimana (lunedi'-venerdi') che contiene `day`; se e' weekend, quella appena finita."""
     monday = day - timedelta(days=day.weekday())
     friday = monday + timedelta(days=4)
-    stats = _stats(_rows(monday, monday + timedelta(days=7)))
+    stats = _report_stats(monday, monday + timedelta(days=7))
     return _render(WEEKLY_REPORT_TEMPLATE, account_line=_account_profit_line(monday, monday + timedelta(days=7)),
                    date_range=f"{_fmt_day(monday)} - {_fmt_day(friday)}", **stats)
 
@@ -190,7 +218,7 @@ def weekly_report_text(day):
 def monthly_report_text(day):
     first = day.replace(day=1)
     last = day.replace(day=calendar.monthrange(day.year, day.month)[1])
-    stats = _stats(_rows(first, last + timedelta(days=1)))
+    stats = _report_stats(first, last + timedelta(days=1))
     return _render(MONTHLY_REPORT_TEMPLATE, account_line=_account_profit_line(first, last + timedelta(days=1)),
                    date_range=f"{_fmt_day(first)} - {_fmt_day(last)}", **stats)
 

@@ -485,6 +485,54 @@ def balance_operations_total():
         return round(sum(float(d.profit) for d in deals if int(getattr(d, "type", -1)) == balance_type), 2)
 
 
+def closed_positions_between(start_utc, end_utc):
+    """
+    Posizioni sull'oro CHIUSE tra due istanti UTC, dallo storico del conto (qualsiasi
+    magic, anche aperte a mano): [{"direction", "pips", "profit", "close_utc"}] o None.
+    """
+    _require_mt5()
+    with _MT5_LOCK:
+        tick = mt5.symbol_info_tick(MT5_SYMBOL)
+        server_now = int(getattr(tick, "time", 0) or 0)
+        offset = round((server_now - time.time()) / 900) * 900 if server_now else 0
+        deals = mt5.history_deals_get(start_utc - timedelta(days=40), end_utc + timedelta(days=2))
+        if deals is None:
+            return None
+        entry_in = getattr(mt5, "DEAL_ENTRY_IN", 0)
+        outs = {getattr(mt5, "DEAL_ENTRY_OUT", 1), getattr(mt5, "DEAL_ENTRY_OUT_BY", 3), getattr(mt5, "DEAL_ENTRY_INOUT", 2)}
+        by_pos = {}
+        for d in deals:
+            if getattr(d, "symbol", None) != MT5_SYMBOL or int(getattr(d, "type", -1)) not in (0, 1):
+                continue
+            by_pos.setdefault(int(d.position_id), []).append(d)
+        start, end = start_utc.timestamp(), end_utc.timestamp()
+        result = []
+        for pos_deals in by_pos.values():
+            ins = [d for d in pos_deals if int(d.entry) == entry_in]
+            exits = [d for d in pos_deals if int(d.entry) in outs]
+            if not ins or not exits:
+                continue
+            if mt5.positions_get(ticket=int(ins[0].position_id)):
+                continue  # ancora aperta (chiusa solo in parte)
+            close_ts = max(int(d.time) for d in exits) - offset
+            if not (start <= close_ts < end):
+                continue
+            vol_in = sum(float(d.volume) for d in ins) or 1.0
+            vol_out = sum(float(d.volume) for d in exits) or 1.0
+            entry = sum(float(d.price) * float(d.volume) for d in ins) / vol_in
+            exit_price = sum(float(d.price) * float(d.volume) for d in exits) / vol_out
+            direction = "BUY" if int(ins[0].type) == 0 else "SELL"
+            sign = 1 if direction == "BUY" else -1
+            result.append({
+                "direction": direction,
+                "pips": round((exit_price - entry) * sign / PIP_SIZE, 1),
+                "profit": sum(float(getattr(d, k, 0) or 0) for d in pos_deals
+                              for k in ("profit", "commission", "swap", "fee")),
+                "close_utc": close_ts,
+            })
+        return sorted(result, key=lambda r: r["close_utc"])
+
+
 def closed_profit_between(start_utc, end_utc):
     """
     Profitto netto (profitto + commissioni + swap) delle operazioni sull'oro chiuse

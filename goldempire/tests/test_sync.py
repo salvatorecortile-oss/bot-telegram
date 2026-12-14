@@ -274,6 +274,7 @@ async def master_mirror():
     assert len(tg.sent) == n + 2 and tg.sent[-1].reply_to == open_post and "PROFITTO" in tg.sent[-1].text
     import reports
     from datetime import date
+    reports.REPORT_FROM_MT5 = False      # qui si controlla il database del bot
     rep = reports.daily_report_text(reports.now_italy().date())
     assert "Vincenti: 1" in rep, rep
     # Manuale salvata che poi corrisponde a un segnale della sala (stesso SL): passa sotto il segnale
