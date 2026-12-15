@@ -1468,7 +1468,8 @@ def cut_voice(mp3, words, last_idx, out, fade=0.12):
     st = [s0 + float(x) for x in re.findall(r'silence_start: ([\d.]+)', err)]; en = [s0 + float(x) for x in re.findall(r'silence_end: ([\d.]+)', err)]
     gaps = [(x, y) for x, y in zip(st, en) if y > a - 0.15 and x < b + 0.15 and x > s0 + 0.01]
     if gaps:
-        x, y = max(gaps, key=lambda g: g[1] - g[0]); cut = (x + y) / 2
+        x, y = max(gaps, key=lambda g: g[1] - g[0]); cut = min((x + y) / 2, y - 0.08)  # pausa corta: resto lontano dalla parola dopo (Fuffa #3, 16/12)
+    cut = min(cut, b - 0.06)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', mp3, '-af', f'atrim=0:{cut:.3f},afade=t=out:st={cut - fade:.3f}:d={fade}', out], check=True)
     return cut
 
