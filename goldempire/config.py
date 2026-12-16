@@ -44,6 +44,11 @@ DESTINATION_CHAT = int(os.getenv("TELEGRAM_DESTINATION_CHAT", "0") or 0)
 # Utile per una seconda copia del bot su un altro conto.
 PUBLISH_TO_CHANNEL = _bool("PUBLISH_TO_CHANNEL", "true")
 
+# Notifiche per te: un bot Telegram (creato con @BotFather) ti manda in chat privata una copia
+# di ogni messaggio pubblicato nel canale, CON il suono. Vuoti = disattivate.
+NOTIFY_BOT_TOKEN = os.getenv("NOTIFY_BOT_TOKEN", "").strip()
+NOTIFY_CHAT_ID = os.getenv("NOTIFY_CHAT_ID", "").strip()
+
 # Allineamento tra due conti sulla stessa macchina (es. Fortune Prime -> PU Prime).
 # SYNC_FILE = percorso del file condiviso (uguale nei due .env); vuoto = disattivato.
 # SYNC_ROLE = master (il conto principale: scrive cosa fa) oppure follower

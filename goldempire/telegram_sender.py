@@ -1,5 +1,6 @@
 """Invio dei messaggi nel canale di destinazione."""
 import messages
+import notifier
 from config import DESTINATION_CHAT, PUBLISH_TO_CHANNEL
 from messages import (
     format_be_applied_message,
@@ -15,13 +16,15 @@ async def _send(text, silent=True, reply_to=None):
     """Con PUBLISH_TO_CHANNEL=false non scrive niente nel canale e restituisce None."""
     if not PUBLISH_TO_CHANNEL:
         return None
-    return await client.send_message(
+    sent = await client.send_message(
         DESTINATION_CHAT,
         text,
         parse_mode="html",
         silent=silent,
         reply_to=reply_to,
     )
+    await notifier.notify(text)
+    return sent
 
 
 async def send_open_message(direction, entry, sl, tp):
@@ -32,9 +35,10 @@ async def edit_open_message(message_id, direction, entry, sl, tp):
     """Riscrive il messaggio di apertura gia' pubblicato (es. con lo SL messo dopo)."""
     if not PUBLISH_TO_CHANNEL or not message_id:
         return None
-    return await client.edit_message(
-        DESTINATION_CHAT, int(message_id), format_open_message(direction, entry, sl, tp), parse_mode="html",
-    )
+    text = format_open_message(direction, entry, sl, tp)
+    edited = await client.edit_message(DESTINATION_CHAT, int(message_id), text, parse_mode="html")
+    await notifier.notify(text, title="✏️ Apertura aggiornata nel canale")
+    return edited
 
 
 async def send_be_applied_message(sl, reply_to=None):

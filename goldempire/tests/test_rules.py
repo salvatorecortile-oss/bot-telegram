@@ -177,6 +177,21 @@ async def master():
     mt5.deals = saved
     mt5.account_info = real_info
 
+    # Notifiche personali (bot @BotFather): ogni messaggio del canale arriva anche in privato
+    import notifier
+    sent_notes = []
+    notifier.NOTIFY_BOT_TOKEN, notifier.NOTIFY_CHAT_ID = "123:abc", "42"
+    real_send = notifier.send_sync
+    notifier.send_sync = lambda text: sent_notes.append(text)
+    await main.send_close_message("CLOSED_MANUAL", 120.0, 4100.0)
+    assert len(sent_notes) == 1 and "Canale Elite" in sent_notes[0] and "PIPS" in sent_notes[0], sent_notes
+    def boom(text):
+        raise OSError("rete giu'")
+    notifier.send_sync = boom                               # un errore di rete non blocca il bot
+    await main.send_close_message("CLOSED_MANUAL", 120.0, 4100.0)
+    notifier.send_sync = real_send
+    notifier.NOTIFY_BOT_TOKEN = notifier.NOTIFY_CHAT_ID = ""
+
     # EXCLUDED_SIGNALS: 5.6 blocca solo il 5.6 (gli altri 5.x si aprono), 7 blocca tutta la famiglia 7
     main.EXCLUDED_SIGNALS = {5.6, 7.0}
     assert main.excluded_reason(5.6) and main.excluded_reason(7) and main.excluded_reason(7.1)
