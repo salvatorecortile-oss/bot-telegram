@@ -287,6 +287,27 @@ async def master_mirror():
     await main.adopt_manual_positions()
     assert db.get_signal(-m5) is None and db.get_signal(60)["position_ticket"] == m5, db.get_signal(60)
     assert db.get_signal(60)["destination_message_id"] == post5
+    # Operazione di un EA esterno (magic indicato nel .env): trattata come manuale, mai collegata alla sala
+    main.EXTRA_MANUAL_MAGICS = {777001}
+    mt5.next_ticket += 1
+    ea = mt5.next_ticket
+    mt5.positions[ea] = SimpleNamespace(ticket=ea, magic=777001, symbol="XAUUSD", volume=0.02, price_open=4100.0,
+                                        type=mt5.POSITION_TYPE_SELL, price_current=4100.0, sl=4150.0, tp=0.0,
+                                        profit=0.0, time=ea, time_msc=ea)
+    await main.master_mirror_once()
+    assert db.get_signal(-ea) and db.get_signal(-ea)["status"] == "OPENED"
+    assert any(e["kind"] == "MIRROR_OPEN" and e["source_message_id"] == ea for e in sync.read_after(0))
+    other = mt5.next_ticket + 1                              # magic di un altro programma: ignorato
+    mt5.positions[other] = SimpleNamespace(ticket=other, magic=555, symbol="XAUUSD", volume=0.01, price_open=4100.0,
+                                           type=mt5.POSITION_TYPE_SELL, price_current=4100.0, sl=0.0, tp=0.0,
+                                           profit=0.0, time=other, time_msc=other)
+    mt5.next_ticket += 1
+    await main.master_mirror_once()
+    assert db.get_signal(-other) is None
+    mt5.broker_close(ea, 4100.0, mt5.DEAL_REASON_EXPERT)
+    mt5.positions.pop(other)
+    await main.master_mirror_once()
+    await _pass(main.monitor_closures)
     print("OK - principale: operazione manuale salvata nel database, SL e chiusura nel canale, nel report.")
 
     print("OK - principale: operazioni manuali (apertura, SL, parziale, chiusura) e parziali dei segnali scritti.")

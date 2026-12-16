@@ -58,6 +58,8 @@ Bot **indipendente**: ha il suo `.env`, la sua sessione Telegram, il suo databas
   (in reply). Se poi viene collegata a un segnale, prosegue sullo stesso messaggio. Non scrivere più l'apertura a mano.
   Se l'apri senza SL (o senza TP), il primo SL/TP che imposti **modifica il messaggio di apertura** invece di
   mandarne uno nuovo; le modifiche successive escono come messaggio in reply (`OPEN_EDIT_FIRST_LEVELS=true`).
+- **EA esterni** (`EXTRA_MANUAL_MAGICS=111,222,333` sul principale): le operazioni con quei magic number sono trattate
+  come quelle aperte a mano (pubblicate nel canale, copiate, salvate), ma non vengono mai collegate ai segnali della sala.
 - **Operazioni manuali nel database** (`MANUAL_IN_REPORTS=true`, di default): ogni operazione aperta a mano viene
   salvata come le altre, quindi entra nei report (vincenti/perse/BE, pips, "ancora aperte") e la sua chiusura esce nel
   canale. Non occupa posto nel limite per direzione dei segnali. Se poi corrisponde a un segnale della sala (stesso SL),

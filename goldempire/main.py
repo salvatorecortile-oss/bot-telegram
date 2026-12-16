@@ -37,6 +37,7 @@ from config import (
     MAGIC_NUMBER,
     MAX_ENTRY_DISTANCE,
     MAX_SIGNAL_AGE_SECONDS,
+    EXTRA_MANUAL_MAGICS,
     MANUAL_IN_REPORTS,
     MIRROR_LOT_MULTIPLIER,
     OPEN_EDIT_FIRST_LEVELS,
@@ -991,6 +992,7 @@ async def adopt_manual_positions():
         # Aperte a mano, oppure aperte dal bot ma rimaste senza ticket nel database
         # (es. "ticket della posizione non trovato" subito dopo l'esecuzione).
         if int(p.ticket) not in known and int(p.ticket) not in known_mirror
+        and int(p.magic) not in EXTRA_MANUAL_MAGICS
     ]
     if not candidates:
         # Operazioni manuali gia' collegate in un avvio precedente: cerca comunque
@@ -1320,6 +1322,11 @@ async def follow_master_adoption(source_id, data, retry=False):
 # lotto delle operazioni dei segnali (chiusure parziali fatte a mano).
 # Copia: apre la stessa operazione (stesso lotto, SL, TP) e la gestisce uguale.
 
+def is_manual_magic(magic):
+    """Operazione "manuale" per il bot: aperta a mano (magic 0) o da un EA indicato nel .env."""
+    return int(magic) == 0 or int(magic) in EXTRA_MANUAL_MAGICS
+
+
 def _json_setting(key):
     try:
         return json.loads(db.get_setting(key, "") or "{}")
@@ -1337,7 +1344,7 @@ _mirror_missing = {}
 
 async def master_mirror_once():
     positions = await asyncio.to_thread(mt5x.get_symbol_positions_checked)
-    manual = {int(p.ticket): p for p in positions if int(p.magic) == 0}
+    manual = {int(p.ticket): p for p in positions if is_manual_magic(p.magic)}
     first_run = db.get_setting("mirror_master_state") is None
     state = _json_setting("mirror_master_state")
     if first_run:
@@ -1390,7 +1397,7 @@ async def master_mirror_once():
     by_ticket = {int(p.ticket): p for p in positions}
     for row in db.get_open_signals():
         p = by_ticket.get(int(row["position_ticket"] or 0))
-        if p is None or int(p.magic) == 0 or not row["volume"]:
+        if p is None or is_manual_magic(p.magic) or not row["volume"]:
             continue
         if float(p.volume) < float(row["volume"]) - 1e-6:
             closed_volume = round(float(row["volume"]) - float(p.volume), 2)
@@ -1964,6 +1971,9 @@ async def main():
     if sync.IS_MASTER or sync.IS_FOLLOWER:
         logger.info("COPIA MANUALI: %s", f"ATTIVA (MIRROR_MANUAL=true, lotto x{MIRROR_LOT_MULTIPLIER:g})"
                     if MIRROR_MANUAL else "SPENTA (manca MIRROR_MANUAL=true nel .env)")
+    if EXTRA_MANUAL_MAGICS:
+        logger.info("EA ESTERNI  : magic %s trattati come operazioni a mano",
+                    ", ".join(str(m) for m in sorted(EXTRA_MANUAL_MAGICS)))
     logger.info("PROGRAMMATI : buongiorno lun-ven 06:00 | report giornaliero lun-ven 23:00 | "
                 "settimanale sabato 10:00 | mensile ultimo giorno 23:00")
     logger.info("=" * 60)

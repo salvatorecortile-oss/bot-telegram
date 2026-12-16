@@ -86,6 +86,11 @@ REPORT_ACCOUNT_PROFIT = _bool("REPORT_ACCOUNT_PROFIT", "true")
 # Report: riga facoltativa sotto il totale pips (vuoto = nessuna riga, di default).
 REPORT_LOT_NOTE = os.getenv("REPORT_LOT_NOTE", "").strip()
 
+# Magic number di EA esterni le cui operazioni vanno trattate come quelle aperte a mano
+# (pubblicate nel canale, copiate sulle copie, salvate). Es. EXTRA_MANUAL_MAGICS=111,222,333
+EXTRA_MANUAL_MAGICS = {int(n) for n in os.getenv("EXTRA_MANUAL_MAGICS", "").replace(";", ",").split(",")
+                       if n.strip()}
+
 # Operazioni aperte A MANO: salvate nel database come le altre (report, "ancora aperte",
 # chiusura nel canale). false = come prima (solo copia e messaggi).
 MANUAL_IN_REPORTS = _bool("MANUAL_IN_REPORTS", "true")
