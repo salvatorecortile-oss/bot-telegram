@@ -124,7 +124,8 @@ Se il PC era spento all'orario previsto, il messaggio parte appena il bot si ria
 I testi si modificano in `messages.py`.
 
 **Notifiche per te:** i messaggi del canale li pubblica il tuo account, quindi Telegram non ti avvisa. Con un bot
-creato con @BotFather (`NOTIFY_BOT_TOKEN`, `NOTIFY_CHAT_ID`, prova con `py notify_test.py`) ricevi in privato, con il
+creato con @BotFather (`NOTIFY_BOT_TOKEN`, `NOTIFY_CHAT_ID` = il tuo ID scritto nel log all'avvio, prova con
+`py notify_test.py`) ricevi in privato, con il
 suono, una copia di ogni messaggio pubblicato.
 
 **Report dallo storico MT5** (`REPORT_FROM_MT5=true`, di default): il bot che pubblica conta le operazioni chiuse
