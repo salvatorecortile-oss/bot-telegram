@@ -96,6 +96,12 @@ REPORT_LOT_NOTE = os.getenv("REPORT_LOT_NOTE", "").strip()
 EXTRA_MANUAL_MAGICS = {int(n) for n in os.getenv("EXTRA_MANUAL_MAGICS", "").replace(";", ",").split(",")
                        if n.strip()}
 
+# Pausa dell'EA (es. GoldTitan3) da Telegram: nome del file che l'EA controlla in MQL5\Files del
+# terminale MT5 del bot. Vuoto = funzione spenta. Es. EA_PAUSE_FILE=GoldTitan3_pausa.txt
+EA_PAUSE_FILE = os.getenv("EA_PAUSE_FILE", "").strip()
+# true = anche i comandi pausa/play del bot mettono in pausa/riattivano l'EA
+EA_PAUSE_WITH_BOT = _bool("EA_PAUSE_WITH_BOT", "false")
+
 # Operazioni aperte A MANO: salvate nel database come le altre (report, "ancora aperte",
 # chiusura nel canale). false = come prima (solo copia e messaggi).
 MANUAL_IN_REPORTS = _bool("MANUAL_IN_REPORTS", "true")

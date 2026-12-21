@@ -60,6 +60,8 @@ from config import (
     PIP_SIZE,
     SOURCE_CHAT,
     TRADING_ENABLED,
+    EA_PAUSE_FILE,
+    EA_PAUSE_WITH_BOT,
 )
 from messages import (
     calculate_pips,
@@ -1855,6 +1857,11 @@ def status_text():
         f"<b>STATO BOT:</b> {STATE_LABELS.get(BOT_STATE, BOT_STATE)}"
         + (f"\n🛑 <b>PROTEZIONE CONTO:</b> nuove aperture in pausa, {risk}" if risk else ""),
         f"<b>MT5:</b> {'collegato' if MT5_READY else ('modalita TEST' if not TRADING_ENABLED else 'NON collegato')}",
+    ]
+    ea_line = ea_status_line()
+    if ea_line:
+        lines.append(ea_line)
+    lines += [
         f"<b>Operazioni aperte ({len(rows)}):</b>",
     ]
     profit_by_ticket = {}
@@ -1885,6 +1892,35 @@ def status_text():
     return "\n".join(lines)
 
 
+def set_ea_pause(paused):
+    """Mette in pausa/riattiva l'EA creando o cancellando il suo file di pausa. Ritorna il testo di risposta."""
+    if not EA_PAUSE_FILE:
+        return ("⚠️ Pausa EA non configurata: aggiungi nel .env <code>EA_PAUSE_FILE=GoldTitan3_pausa.txt</code> "
+                "e riavvia il bot.")
+    if not TRADING_ENABLED or not MT5_READY:
+        return "⚠️ MT5 non collegato: non posso cambiare lo stato dell'EA."
+    try:
+        path = mt5x.set_ea_pause(EA_PAUSE_FILE, paused)
+    except Exception as exc:
+        logger.exception("❌ ERRORE PAUSA EA")
+        return f"❌ Errore pausa EA: {exc}"
+    logger.info("%s EA %s (%s)", "⏸️" if paused else "▶️", "in PAUSA" if paused else "RIATTIVATO", path)
+    if paused:
+        return ("⏸️ <b>EA in pausa</b>: non apre operazioni nuove.\n"
+                "Quelle già aperte le gestisce e chiude normalmente.\n"
+                f"Per riattivarlo: {COMMAND_PREFIX}play_ea")
+    return "▶️ <b>EA riattivato</b>: torna ad aprire operazioni."
+
+
+def ea_status_line():
+    if not EA_PAUSE_FILE or not TRADING_ENABLED or not MT5_READY:
+        return ""
+    try:
+        return f"<b>EA:</b> {'⏸️ IN PAUSA' if mt5x.is_ea_paused(EA_PAUSE_FILE) else '▶️ attivo'}"
+    except Exception:
+        return "<b>EA:</b> stato sconosciuto"
+
+
 async def saved_messages_handler(event):
     global BOT_STATE
     text = (event.raw_text or "").strip().lower()
@@ -1903,9 +1939,17 @@ async def saved_messages_handler(event):
                 db.set_setting("risk_pause", "")
                 logger.info("▶️ Protezione conto tolta a mano (%s)", pause)
             await event.reply(play_message(COMMAND_PREFIX), parse_mode="html")
+            if EA_PAUSE_WITH_BOT and EA_PAUSE_FILE:
+                await event.reply(set_ea_pause(False), parse_mode="html")
         elif command == "pausa":
             BOT_STATE = "PAUSED"
             await event.reply(paused_message(COMMAND_PREFIX), parse_mode="html")
+            if EA_PAUSE_WITH_BOT and EA_PAUSE_FILE:
+                await event.reply(set_ea_pause(True), parse_mode="html")
+        elif command in {"pausa_ea", "pausaea"}:
+            await event.reply(set_ea_pause(True), parse_mode="html")
+        elif command in {"play_ea", "playea"}:
+            await event.reply(set_ea_pause(False), parse_mode="html")
         elif command == "stop":
             closed, errors = await close_all_open_trades()
             BOT_STATE = "STOPPED"
@@ -1971,6 +2015,9 @@ async def main():
     if sync.IS_MASTER or sync.IS_FOLLOWER:
         logger.info("COPIA MANUALI: %s", f"ATTIVA (MIRROR_MANUAL=true, lotto x{MIRROR_LOT_MULTIPLIER:g})"
                     if MIRROR_MANUAL else "SPENTA (manca MIRROR_MANUAL=true nel .env)")
+    if EA_PAUSE_FILE:
+        logger.info("PAUSA EA    : %spausa_ea / %splay_ea (file %s)%s", COMMAND_PREFIX, COMMAND_PREFIX,
+                    EA_PAUSE_FILE, " | segue anche pausa/play del bot" if EA_PAUSE_WITH_BOT else "")
     if EXTRA_MANUAL_MAGICS:
         logger.info("EA ESTERNI  : magic %s trattati come operazioni a mano",
                     ", ".join(str(m) for m in sorted(EXTRA_MANUAL_MAGICS)))

@@ -77,3 +77,16 @@ Replica la logica del bot del video: ordini **BUY STOP** e **SELL STOP** sempre 
 - **`InpTestExtraSpread`** (solo nello Strategy Tester): simula punti di spread in più sui tick reali. Ad esempio con 30 i tick Demo2 a 18 diventano un conto a 48. Il bot si comporta come con lo spread largo: entrata, break-even e filtri. Il costo in più però non compare nel report standard: lo trovi nel risultato **Custom** e nella riga `RISULTATO` del journal.
 - **Risultato Custom** (ottimizzazione con "Custom max"): profitto meno lo spread simulato, più il rebate stimato (`InpRebatePerLot` × lotti). Un passaggio che tocca il minimo di capitale viene scartato.
 - Set: `StraddleM1_XAU_spread48.set` (dal vivo) e `StraddleM1_XAU_spread48_ottimizza.set` (ottimizzazione).
+
+---
+
+# GoldTitan3 — EA MT5 (v1.03)
+
+3 strategie su XAUUSD M15 (Fair Value Gap, Candela grande/rimbalzo, Incrocio MACD), sessione 15:00–22:30 ora
+server, chiusura di tutto a fine sessione. Magic 770001/770002/770003 (`InpMagicBase` + 1/2/3).
+
+**Pausa da Telegram (v1.03):** input `InpPauseFile` (default `GoldTitan3_pausa.txt`, vuoto = spento). Se nella
+cartella `MQL5\Files` del terminale esiste quel file, l'EA non apre trade nuovi (sul grafico compare
+"IN PAUSA da Telegram"); le posizioni aperte restano gestite (incrocio MACD contrario, chiusura delle 22:30).
+Il file lo crea/cancella il bot Gold Empire con i comandi `<prefisso>pausa_ea` / `<prefisso>play_ea`
+(vedi `goldempire/README.md`, impostazione `EA_PAUSE_FILE`). I gap FVG toccati durante la pausa vengono scartati.

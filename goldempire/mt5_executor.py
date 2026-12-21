@@ -5,6 +5,7 @@ Tutte le operazioni filtrano sul MAGIC_NUMBER di questo bot: non tocca mai
 posizioni aperte a mano o da altri bot sullo stesso conto.
 """
 import logging
+import os
 import threading
 import time
 from dataclasses import dataclass
@@ -570,6 +571,32 @@ def server_time():
     with _MT5_LOCK:
         tick = mt5.symbol_info_tick(MT5_SYMBOL)
         return int(getattr(tick, "time", 0) or 0)
+
+
+def ea_pause_path(filename):
+    """Percorso del file di pausa dell'EA nella cartella MQL5\\Files del terminale collegato."""
+    _require_mt5()
+    with _MT5_LOCK:
+        info = mt5.terminal_info()
+    if info is None or not getattr(info, "data_path", ""):
+        raise RuntimeError("MT5 non collegato: cartella del terminale sconosciuta")
+    return os.path.join(info.data_path, "MQL5", "Files", filename)
+
+
+def set_ea_pause(filename, paused):
+    """Crea (pausa) o cancella (play) il file che l'EA controlla prima di aprire."""
+    path = ea_pause_path(filename)
+    if paused:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="ascii") as fh:
+            fh.write("pausa\n")
+    elif os.path.exists(path):
+        os.remove(path)
+    return path
+
+
+def is_ea_paused(filename):
+    return os.path.exists(ea_pause_path(filename))
 
 
 def get_symbol_positions_checked():

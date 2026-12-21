@@ -60,6 +60,12 @@ Bot **indipendente**: ha il suo `.env`, la sua sessione Telegram, il suo databas
   mandarne uno nuovo; le modifiche successive escono come messaggio in reply (`OPEN_EDIT_FIRST_LEVELS=true`).
 - **EA esterni** (`EXTRA_MANUAL_MAGICS=111,222,333` sul principale): le operazioni con quei magic number sono trattate
   come quelle aperte a mano (pubblicate nel canale, copiate, salvate), ma non vengono mai collegate ai segnali della sala.
+- **Pausa dell'EA da Telegram** (`EA_PAUSE_FILE=GoldTitan3_pausa.txt`, EA `ea/GoldTitan3_EA.mq5` versione 1.03 nello
+  stesso MT5 del bot): nei Messaggi salvati `bot10_pausa_ea` mette in pausa l'EA (non apre trade nuovi, quelle aperte
+  continua a gestirle e chiuderle alle 22:30), `bot10_play_ea` lo riattiva, `bot10_status` mostra "EA: IN PAUSA/attivo".
+  Il bot crea/cancella il file nella cartella `MQL5\Files` del terminale, l'EA lo controlla prima di aprire; la pausa
+  resta anche dopo un riavvio. I segnali che arrivano durante la pausa vengono saltati (non aperti in ritardo).
+  Con `EA_PAUSE_WITH_BOT=true` anche `bot10_pausa` / `bot10_play` comandano l'EA insieme al bot.
 - **Operazioni manuali nel database** (`MANUAL_IN_REPORTS=true`, di default): ogni operazione aperta a mano viene
   salvata come le altre, quindi entra nei report (vincenti/perse/BE, pips, "ancora aperte") e la sua chiusura esce nel
   canale. Non occupa posto nel limite per direzione dei segnali. Se poi corrisponde a un segnale della sala (stesso SL),
