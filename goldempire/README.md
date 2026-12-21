@@ -160,6 +160,18 @@ python tests\test_flow.py
 python tests\test_reports.py
 ```
 
+## Esportare le candele per i backtest
+
+Dalla cartella del bot, con MT5 aperto (legge soltanto, il bot può restare acceso):
+
+```
+py esporta_candele.py          (ultimi 2 anni)
+py esporta_candele.py 365      (ultimi 365 giorni)
+```
+
+Crea `data/candele_M15.csv` e `data/candele_M1.csv` (ora server MT5). Se escono meno anni del previsto:
+in MT5 **Strumenti → Opzioni → Grafici → Barre massime nel grafico = Unlimited**, riavvia MT5 e rilancia.
+
 ## Analisi dei segnali (quali tenere e quali bloccare)
 
 Dalla cartella del bot, con MT5 aperto (il bot può restare acceso):
