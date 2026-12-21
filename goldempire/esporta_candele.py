@@ -23,14 +23,27 @@ from config import MT5_PATH, MT5_SYMBOL
 OUT = Path(__file__).resolve().parent / "data"
 
 
-def export(name, timeframe, start, end):
-    rates = None
+def _fetch(timeframe, start, end):
     for _ in range(5):  # la prima richiesta a volte fa solo partire lo scaricamento dello storico
         rates = mt5.copy_rates_range(MT5_SYMBOL, timeframe, start, end)
         if rates is not None and len(rates):
-            break
-        time.sleep(3)
-    if rates is None or not len(rates):
+            return list(rates)
+        time.sleep(2)
+    return []
+
+
+def export(name, timeframe, start, end):
+    # a pezzi da 20 giorni: MT5 rifiuta le richieste troppo grandi ("Invalid params")
+    rates, seen, t = [], set(), start
+    while t < end:
+        t2 = min(t + timedelta(days=20), end)
+        for r in _fetch(timeframe, t, t2):
+            if int(r["time"]) not in seen:
+                seen.add(int(r["time"]))
+                rates.append(r)
+        t = t2
+    rates.sort(key=lambda r: int(r["time"]))
+    if not rates:
         print(f"❌ {name}: nessuna candela ({mt5.last_error()})")
         return
     path = OUT / f"candele_{name}.csv"
