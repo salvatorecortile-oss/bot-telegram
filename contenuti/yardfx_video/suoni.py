@@ -3,6 +3,8 @@ uso:  import suoni as S
       S.music('base.wav', durata, bpm=96, mood='tensione'|'positivo'|'calmo')
       eventi = [(1.2,'pop'), (3.0,'whoosh'), (4.1,'ding'), ...]
       S.mix('finale.m4a', durata, voce='voce.mp3', musica='base.wav', eventi=eventi)
+Basi: music (trap), music_cinematic, music_minimal, music_deep, music_lofi, music_synth, music_clock, music_keys
+       e GENERI NUOVI con strumenti diversi: music_carillon (valzer natalizio), music_guitar (chitarra acustica), music_chip (8-bit), music_swing (jazz)
 Effetti: pop, pop_hi, whoosh, swoosh_up, ding, trin, coin, stamp, boom, click, tick, riser, glitch, swipe, bubble, alert
 """
 import numpy as np, subprocess, wave, math, random
@@ -286,3 +288,127 @@ def mix(out, dur, voce=None, musica=None, eventi=(), music_db=-17, sfx_db=-7, du
     fc.append(f'{ins_l}amix=inputs={nin}:normalize=0,loudnorm=I=-14:TP=-1.5,atrim=0:{dur}[out]')
     subprocess.run(['ffmpeg', '-v', 'error', '-y', *ins, '-filter_complex', ';'.join(fc), '-map', '[out]', '-c:a', 'aac', '-b:a', '192k', out], check=True)
     return out
+
+# ---------------- GENERI NUOVI (22/12): strumenti diversi, non solo accordi diversi ----------------
+# Le basi sopra usano tutte lo stesso pad/arpeggio/batteria e su TikTok suonano «sempre uguali».
+# Queste usano timbri diversi (corde pizzicate vere con Karplus-Strong, campanelli FM, onde quadre 8-bit,
+# spazzole jazz) e generi diversi (valzer 3/4, swing, chiptune, chitarra acustica), con una MELODIA vera.
+def _ks(freq, d, bright=0.5, decay=0.996, seed=0):
+    """corda pizzicata (Karplus-Strong): chitarra, arpa, contrabbasso"""
+    n = int(SR * d); N = max(2, int(SR / freq)); r = np.random.default_rng(seed)
+    buf = r.uniform(-1, 1, N); buf = _lp(buf, bright) if bright < 1 else buf
+    out = np.empty(n + N); out[:N] = buf; i = N
+    while i < n + N:
+        j = min(i + N, n + N); prev = out[i - N:j - N]; prev2 = out[i - N - 1:j - N - 1] if i - N - 1 >= 0 else np.concatenate(([0.0], out[i - N:j - N - 1]))
+        if len(prev2) < len(prev): prev2 = np.concatenate(([prev[0]], prev2))
+        out[i:j] = decay * 0.5 * (prev + prev2); i = j
+    x = out[N:N + n]; return x * np.minimum(1, (d - np.arange(n) / SR) / 0.05)
+def _bell(freq, d, ratio=3.5, idx=2.5, tau=0.6):
+    """campanello FM (carillon, celesta, sonagli)"""
+    t = _t(d); m = idx * np.exp(-t / (tau * 0.5)) * np.sin(2 * np.pi * freq * ratio * t)
+    return np.sin(2 * np.pi * freq * t + m) * np.exp(-t / tau) * np.minimum(1, t / 0.002)
+def _sq(freq, d, duty=0.5, rel=0.08):
+    """onda quadra 8-bit"""
+    t = _t(d); ph = (freq * t) % 1; x = np.where(ph < duty, 1.0, -1.0)
+    return 0.25 * x * np.minimum(1, (d - t) / rel) * np.minimum(1, t / 0.003)
+def _tri(freq, d):
+    t = _t(d); ph = (freq * t) % 1; return 0.5 * (4 * np.abs(ph - 0.5) - 1) * np.minimum(1, (d - t) / 0.03)
+def _shaker(d=0.06, seed=41): return 0.3 * _hp(_noise(d, seed), 0.7) * _env(int(SR * d), 0.004, d / 3)
+def _brush(d=0.18, seed=51): return 0.25 * _lp(_noise(d, seed), 0.35) * _env(int(SR * d), 0.02, d / 2.5)
+def _bus(dur):
+    n = int(SR * (dur + 2)); mix = np.zeros(n)
+    def add(sig, at, g=1.0):
+        i = int(at * SR); j = min(n, i + len(sig))
+        if 0 <= i < n: mix[i:j] += g * sig[:j - i]
+    return mix, add
+def _fin(out, mix, dur, echo=None, lp=None):
+    if lp: mix = _lp(mix, lp)
+    if echo:
+        dl, g = echo; k = int(SR * dl); e = mix.copy()
+        for rep in range(1, 4): e[k * rep:] += (g ** rep) * mix[:-k * rep]
+        mix = e
+    mix = mix[:int(SR * dur)]; fade = int(SR * 1.5); mix[-fade:] *= np.linspace(1, 0, fade)
+    _write(out, mix / (np.max(np.abs(mix)) + 1e-9) * 0.8); return out
+def _melody(chords, bars, per_bar, r, lo=12, hi=26):
+    """melodia semplice che resta sulle note dell'accordo e sulla scala, con frasi che si ripetono ogni 4 battute"""
+    scale = [0, 2, 3, 5, 7, 8, 10]; motif = []
+    for b in range(4):
+        ch = chords[b % len(chords)]; cur = ch[r.randrange(3)] + 12; notes = []
+        for k in range(per_bar):
+            if k == 0: cur = ch[r.randrange(3)] + 12 + (12 if r.random() < 0.3 else 0)
+            else: cur += r.choice([-2, -1, 1, 2, 0, 3])
+            notes.append(None if (k % 2 == 1 and r.random() < 0.25) else max(lo - 12, min(hi + 12, cur)))
+        motif.append(notes)
+    return [motif[b % 4] for b in range(bars)]
+
+def music_carillon(out, dur, bpm=150, seed=9):
+    """VALZER DI NATALE in 3/4: carillon (campanelli FM) con melodia, sonagli da slitta, contrabbasso pizzicato.
+    Niente cassa né rullante: suona come un carillon, per video natalizi, mindset leggeri, meme."""
+    beat = 60 / bpm; bar = 3 * beat; r = random.Random(seed); mix, add = _bus(dur)
+    ch = [[3, 7, 10], [8, 12, 15], [10, 14, 17], [3, 7, 10], [0, 3, 7], [5, 8, 12], [10, 14, 17], [3, 7, 10]]   # Mib Lab Sib Mib Do- Fa- Sib Mib
+    nb = int(dur / bar) + 2; mel = _melody(ch, nb, 3, r)
+    for b in range(nb):
+        t0 = b * bar; c = ch[b % len(ch)]
+        add(_ks(_hz(c[0] - 24), bar, 0.3, 0.995, b), t0, 0.55)
+        for k in (1, 2):
+            for s in c: add(_bell(_hz(s), beat * 1.5, 2.0, 1.2, 0.35), t0 + k * beat, 0.07)
+        for k, nt in enumerate(mel[b]):
+            if nt is not None and b > 0: add(_bell(_hz(nt), beat * 3, 3.0, 1.6, 0.7), t0 + k * beat, 0.32)
+        if b > 1:
+            for k in range(6): add(_shaker(0.08, 41 + k), t0 + k * beat / 2, 0.3 if k % 2 == 0 else 0.15)
+    return _fin(out, mix, dur, echo=(beat * 0.75, 0.25), lp=0.45)
+
+def music_guitar(out, dur, bpm=92, seed=10):
+    """CHITARRA ACUSTICA (Karplus-Strong): pennata folk-pop giù-giù-su-su-giù-su, basso pizzicato, cajón (cassa sorda + schiocco).
+    Calda e «umana»: per mindset, journal, storie personali."""
+    beat = 60 / bpm; bar = 4 * beat; r = random.Random(seed); mix, add = _bus(dur)
+    ch = [[-5, 2, 7, 11, 14], [-8, -1, 4, 7, 12], [-3, 4, 9, 12, 16], [-10, -3, 2, 6, 9]]   # Sol Mi- La- Re (voicing da chitarra)
+    pat = [(0, 1, 1.0), (1, 1, 0.8), (1.5, -1, 0.5), (2.5, -1, 0.6), (3, 1, 0.8), (3.5, -1, 0.5)]
+    for b in range(int(dur / bar) + 2):
+        t0 = b * bar; c = ch[b % 4]
+        for pos, dirn, g in pat:
+            strs = c if dirn > 0 else c[::-1][:4]
+            for k, s in enumerate(strs): add(_ks(_hz(s), beat * 1.2, 0.6, 0.994, b * 10 + k), t0 + pos * beat + k * 0.012, 0.11 * g)
+        add(_ks(_hz(c[0] - 12), beat * 2, 0.25, 0.996, 99), t0, 0.5); add(_ks(_hz(c[0] - 5), beat * 2, 0.25, 0.996, 98), t0 + 2 * beat, 0.4)
+        if b > 0:
+            for k in range(4):
+                add(_kick() * 0.6, t0 + k * beat, 0.5 if k in (0, 2) else 0.0)
+                if k in (1, 3): add(_lp(_noise(0.12, 60 + k), 0.6) * _env(int(SR * 0.12), 0.001, 0.03), t0 + k * beat, 0.45)
+    return _fin(out, mix, dur, lp=0.5)
+
+def music_chip(out, dur, bpm=140, seed=11):
+    """CHIPTUNE 8-bit (videogioco anni '80): melodia a onda quadra, basso a onda triangolare, batteria a rumore.
+    Veloce e giocosa: per meme, sfide, quiz, «fuffa vs realtà» leggeri."""
+    beat = 60 / bpm; bar = 4 * beat; r = random.Random(seed); mix, add = _bus(dur)
+    ch = [[0, 4, 7], [-3, 0, 4], [5, 9, 12], [7, 11, 14]]   # Do La- Fa Sol
+    nb = int(dur / bar) + 2; mel = _melody(ch, nb, 8, r)
+    for b in range(nb):
+        t0 = b * bar; c = ch[b % 4]
+        for k in range(8): add(_tri(_hz(c[0] - 24 + (12 if k % 2 else 0)), beat / 2 * 0.9), t0 + k * beat / 2, 0.5)
+        for k in range(16): add(_sq(_hz(c[k % 3] + 12), beat / 4 * 0.8, 0.125, 0.02), t0 + k * beat / 4, 0.12)
+        if b > 0:
+            for k, nt in enumerate(mel[b]):
+                if nt is not None: add(_sq(_hz(nt), beat / 2 * 0.85, 0.5, 0.05), t0 + k * beat / 2, 0.3)
+            for k in range(4):
+                if k in (0, 2): add(np.sin(2 * np.pi * np.cumsum(120 * np.exp(-_t(0.15) * 25) + 40) / SR) * _env(int(SR * 0.15), 0.001, 0.06), t0 + k * beat, 0.7)
+                if k in (1, 3): add(0.5 * _noise(0.1, 70 + k) * _env(int(SR * 0.1), 0.001, 0.04), t0 + k * beat, 0.5)
+            for k in range(8): add(0.2 * _hp(_noise(0.02, 80 + k), 0.8), t0 + k * beat / 2, 0.4)
+    return _fin(out, mix, dur, lp=0.55)
+
+def music_swing(out, dur, bpm=126, seed=12):
+    """JAZZ SWING da club: contrabbasso walking (Karplus-Strong), accordi di settima a campanello morbido (tipo piano elettrico),
+    spazzole sul rullante e piatto ride in swing. Elegante: per spiegoni, recap, analisi."""
+    beat = 60 / bpm; bar = 4 * beat; r = random.Random(seed); mix, add = _bus(dur)
+    ch = [[2, 5, 9, 12], [7, 11, 14, 17], [0, 4, 7, 11], [-3, 0, 4, 7]]   # Re-7 Sol7 Domaj7 La-7
+    for b in range(int(dur / bar) + 2):
+        t0 = b * bar; c = ch[b % 4]; nxt = ch[(b + 1) % 4][0]
+        walk = [c[0], c[1] if r.random() < 0.5 else c[0] + 2, c[2], nxt - 1 if r.random() < 0.6 else nxt + 1]
+        for k, s in enumerate(walk): add(_ks(_hz(s - 24), beat * 1.1, 0.3, 0.993, b * 4 + k), t0 + k * beat, 0.6)
+        for pos in r.choice([[1.66], [0.66, 2.66], [1.66, 3.33]]):
+            for s in c: add(_bell(_hz(s), beat * 2, 1.0, 1.4, 0.5), t0 + pos * beat, 0.11)
+        if b > 0:
+            for k in range(4):
+                add(0.25 * _hp(_noise(0.3, 90 + k), 0.5) * _env(int(SR * 0.3), 0.001, 0.12), t0 + k * beat, 0.35)
+                if k in (1, 3): add(0.25 * _hp(_noise(0.3, 95 + k), 0.5) * _env(int(SR * 0.3), 0.001, 0.12), t0 + (k + 0.66) * beat, 0.25)
+                if k in (1, 3): add(_brush(), t0 + k * beat, 0.6)
+    return _fin(out, mix, dur, echo=(beat * 0.5, 0.15))

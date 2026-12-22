@@ -205,6 +205,12 @@ Lo stile attuale piace a Salvatore: non va stravolto. Ogni tanto, senza forzare,
   - `S.music(..., mood='tensione' | 'positivo' | 'calmo')`: trap;
   - `S.music_cinematic(out, dur)`: lenta e scura, per ganci drammatici, mindset e serie;
   - `S.music_minimal(out, dur)`: pad e tic regolare, per spiegoni con tanti numeri;
+  - ATTENZIONE (22/12, Salvatore): `S.music`, `music_cinematic`, `music_minimal`, `music_deep`, `music_lofi`, `music_synth`, `music_clock` e `music_keys` usano gli STESSI strumenti (pad, arpeggio, batteria trap) e all'orecchio sembrano sempre la stessa musica. Su TikTok la musica va cambiata spesso: alterna soprattutto i 4 generi con strumenti diversi:
+    - `S.music_carillon(out, dur)`: valzer 3/4 con carillon, sonagli e contrabbasso pizzicato (Natale, mindset leggeri, meme);
+    - `S.music_guitar(out, dur)`: chitarra acustica pennata con basso e cajón (mindset, journal, storie personali);
+    - `S.music_chip(out, dur)`: 8-bit da videogioco (meme, quiz, «fuffa vs realtà» leggeri);
+    - `S.music_swing(out, dur)`: jazz swing con contrabbasso walking e spazzole (spiegoni, recap, analisi);
+  - non usare la stessa base in due video di fila e scrivi nel docstring del `make.py` quale hai usato.
 - **elementi**: ogni tanto uno sfondo, una freccia, un'animazione o un suono preso dalla libreria;
 - prendi spunto, non copiare: dai video di riferimento si prende il *come* (animazione, ritmo, suono, tipo di grafico), mai colori, font o grafiche.
 

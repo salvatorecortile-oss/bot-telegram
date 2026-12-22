@@ -2,7 +2,7 @@
 Mai usati prima: sfondo GIALLO pieno (Y.yellow_bg), nuovo mondo NATALE rosso con neve che cade e carta da regalo, pacchi regalo che si aprono,
 lettera a Babbo Natale scritta a mano (Y.typewriter_big con font Caveat), meme a due metà (Y.split_meme), barre orizzontali (Y.h_bars),
 scossa della camera (Y.shake), citazione (Y.quote), evidenziatore (Y.marker), sottotitoli classici (Y.captions invece di captions_pop),
-chiusura a lista con spunte invece dei 4 riquadri, musica S.music mood «positivo» (mai usato) e 5 transizioni nuove scritte qui:
+chiusura a lista con spunte invece dei 4 riquadri, musica nuova S.music_carillon (valzer 3/4 con carillon, sonagli e contrabbasso pizzicato) e 5 transizioni nuove scritte qui:
 ante che si aprono, spinta laterale, pixel, ribaltamento e iride quadrata.
 1 HOOK    NATALE   T0   lettera «Caro Babbo Natale,» scritta a mano + 4 pacchi numerati · QUATTRO REGALI
 2 INTRO   GIALLO   T10  L'ULTIMO (pacco 4 con ?) · è l'unico che puoi farti DA SOLO (evidenziatore)
@@ -347,7 +347,7 @@ if __name__ == '__main__':
     elif m == 'tail':
         enc(os.path.join(D, f'tail_{tag}.mp4'), int(CUTS[8] * Y.FPS), int(DUR * Y.FPS))
     elif m == 'mix':
-        S.music(os.path.join(D, f'base_{tag}.wav'), DUR, bpm=108, mood='positivo', seed=25)
+        S.music_carillon(os.path.join(D, f'base_{tag}.wav'), DUR, seed=25)
         v = os.path.join(D, 'voce.mp3')
         if TIKTOK:
             v = os.path.join(D, 'voce_tt.wav'); Y.cut_voice(os.path.join(D, 'voce.mp3'), WORDS, LAST_TT, v)
