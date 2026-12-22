@@ -1404,7 +1404,7 @@ def red_silhouette_bg(t):
 # così la voce le dice di seguito, veloci e naturali. Mai lettere separate da spazi o virgole: le scandisce a rallentatore.
 # A schermo e nei sottotitoli resta la parola originale. Aggiungi qui ogni parola nuova che suona male.
 PRONUNCE = {
-    'buy': 'bai', 'sell': 'sèl', 'trade': 'tréid', 'trader': 'tréider', 'trading': 'tréding', 'take': 'téik', 'profit': 'pròfit',
+    'buy': 'bai', 'sell': 'sèl', 'trade': 'treid', 'trader': 'tréider', 'trading': 'tréding', 'take': 'téik', 'profit': 'pròfit',
     'stop': 'stòp', 'loss': 'lòs', 'break-even': 'bréik ìven', 'breakeven': 'bréik ìven', 'spread': 'sprèd', 'pips': 'pips',
     'trend': 'trènd', 'fed': 'Fèd', 'cpi': 'cipiì', 'nfp': 'ennèffepì', 'pce': 'picìi', 'ppi': 'pipiì', 'pmi': 'piemmeì', 'pil': 'pil', 'rsi': 'erresseì',
     'ema': 'èma', 'atr': 'atierre', 'h1': 'àcca uno', 'h4': 'àcca quattro', 'm15': 'èmme quindici', 'm5': 'èmme cinque',
