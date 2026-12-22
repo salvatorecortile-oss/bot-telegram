@@ -119,7 +119,7 @@ Niente sta fermo. Questi movimenti vengono dai video modello (vedi la libreria):
 - **Sottotitoli**: `Y.captions_pop`. Le parole saltano dentro, la chiave arriva nel riquadro oro che si allarga.
 - **Audio** (`suoni.py`, tutto generato da zero, senza copyright):
   - `S.music(...)` crea la base musicale. Mood: tensione (news negative), positivo (recap verdi), calmo (mindset).
-  - `S.mix(out, durata, voce=MP3 di Salvatore, musica=..., eventi=[(t,'pop'), ...])` abbassa la musica sotto la voce (sidechain) e normalizza a −14 LUFS.
+  - `S.mix(out, durata, voce=MP3 di Salvatore, musica=..., eventi=[(t,'pop'), ...], music_db=-20)` abbassa la musica sotto la voce (sidechain) e normalizza a −14 LUFS.
   - Ogni comparsa ha il suo effetto:
 
     | Cosa succede | Effetto |
@@ -210,6 +210,11 @@ Lo stile attuale piace a Salvatore: non va stravolto. Ogni tanto, senza forzare,
     - `S.music_guitar(out, dur)`: chitarra acustica pennata con basso e cajón (mindset, journal, storie personali);
     - `S.music_chip(out, dur)`: 8-bit da videogioco (meme, quiz, «fuffa vs realtà» leggeri);
     - `S.music_swing(out, dur)`: jazz swing con contrabbasso walking e spazzole (spiegoni, recap, analisi);
+    - `S.music_dembow(out, dur)`: latino/reggaeton con chitarra pizzicata a riff (meme, recap positivi, video veloci);
+    - `S.music_piano(out, dur)`: piano ballad con piano elettrico, quasi senza batteria (storie personali, errori, fine anno);
+    - `S.music_pizzicato(out, dur)`: archi pizzicati «investigativi» con timpano (fuffa vs realtà, miti, quiz);
+  - si ascoltano tutte nella sezione «Musiche» della libreria video;
+  - VOLUME (22/12, Salvatore): la musica era troppo alta. `S.mix` ora ha `music_db=-20` (prima −17), anche negli esempi; la voce resta com'è. Non alzarla oltre −20;
   - non usare la stessa base in due video di fila e scrivi nel docstring del `make.py` quale hai usato.
 - **elementi**: ogni tanto uno sfondo, una freccia, un'animazione o un suono preso dalla libreria;
 - prendi spunto, non copiare: dai video di riferimento si prende il *come* (animazione, ritmo, suono, tipo di grafico), mai colori, font o grafiche.

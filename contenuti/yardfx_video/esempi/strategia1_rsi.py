@@ -260,6 +260,6 @@ if __name__ == '__main__':
             for b in pool.imap(_f, range(n), chunksize=4): p.stdin.write(b)
         p.stdin.close(); p.wait()
         S.music(os.path.join(D, 'base.wav'), DUR, 94, 'positivo')
-        a = S.mix(os.path.join(D, 'audio.m4a'), DUR, voce=os.path.join(D, 'voce.mp3'), musica=os.path.join(D, 'base.wav'), eventi=EV, music_db=-17)
+        a = S.mix(os.path.join(D, 'audio.m4a'), DUR, voce=os.path.join(D, 'voce.mp3'), musica=os.path.join(D, 'base.wav'), eventi=EV, music_db=-20)
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', silent, '-i', a, '-map', '0:v', '-map', '1:a', '-c', 'copy', '-shortest', '-movflags', '+faststart', os.path.join(D, 'yardfx_strategia1_rsi.mp4')], check=True)
         print('ok', DUR, len(EV))

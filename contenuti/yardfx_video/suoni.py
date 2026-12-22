@@ -4,7 +4,8 @@ uso:  import suoni as S
       eventi = [(1.2,'pop'), (3.0,'whoosh'), (4.1,'ding'), ...]
       S.mix('finale.m4a', durata, voce='voce.mp3', musica='base.wav', eventi=eventi)
 Basi: music (trap), music_cinematic, music_minimal, music_deep, music_lofi, music_synth, music_clock, music_keys
-       e GENERI NUOVI con strumenti diversi: music_carillon (valzer natalizio), music_guitar (chitarra acustica), music_chip (8-bit), music_swing (jazz)
+       e GENERI NUOVI con strumenti diversi: music_carillon (valzer natalizio), music_guitar (chitarra acustica), music_chip (8-bit), music_swing (jazz),
+       music_dembow (latino), music_piano (ballad), music_pizzicato (investigativo)
 Effetti: pop, pop_hi, whoosh, swoosh_up, ding, trin, coin, stamp, boom, click, tick, riser, glitch, swipe, bubble, alert
 """
 import numpy as np, subprocess, wave, math, random
@@ -269,7 +270,7 @@ def sfx_track(out, dur, events, gain=0.8):
     _write(out, mix * gain / max(1.0, np.max(np.abs(mix))))
     return out
 
-def mix(out, dur, voce=None, musica=None, eventi=(), music_db=-17, sfx_db=-7, duck=True):
+def mix(out, dur, voce=None, musica=None, eventi=(), music_db=-20, sfx_db=-7, duck=True):
     """mixa voce + musica (abbassata sotto la voce con sidechain) + effetti. Uscita AAC normalizzata -14 LUFS."""
     sfx = out + '.sfx.wav'; sfx_track(sfx, dur, eventi)
     ins = []; fc = []
@@ -328,7 +329,9 @@ def _fin(out, mix, dur, echo=None, lp=None):
         for rep in range(1, 4): e[k * rep:] += (g ** rep) * mix[:-k * rep]
         mix = e
     mix = mix[:int(SR * dur)]; fade = int(SR * 1.5); mix[-fade:] *= np.linspace(1, 0, fade)
-    _write(out, mix / (np.max(np.abs(mix)) + 1e-9) * 0.8); return out
+    mix = mix / (np.sqrt(np.mean(mix ** 2)) + 1e-9) * 0.12          # stesso volume percepito per tutti i generi nuovi
+    pk = np.max(np.abs(mix));  mix = mix / pk * 0.85 if pk > 0.85 else mix
+    _write(out, mix); return out
 def _melody(chords, bars, per_bar, r, lo=12, hi=26):
     """melodia semplice che resta sulle note dell'accordo e sulla scala, con frasi che si ripetono ogni 4 battute"""
     scale = [0, 2, 3, 5, 7, 8, 10]; motif = []
@@ -412,3 +415,61 @@ def music_swing(out, dur, bpm=126, seed=12):
                 if k in (1, 3): add(0.25 * _hp(_noise(0.3, 95 + k), 0.5) * _env(int(SR * 0.3), 0.001, 0.12), t0 + (k + 0.66) * beat, 0.25)
                 if k in (1, 3): add(_brush(), t0 + k * beat, 0.6)
     return _fin(out, mix, dur, echo=(beat * 0.5, 0.15))
+
+def _epiano(freq, d):
+    """piano elettrico (FM morbido tipo Rhodes)"""
+    t = _t(d); m = 1.2 * np.exp(-t / 0.4) * np.sin(2 * np.pi * freq * t)
+    return (np.sin(2 * np.pi * freq * t + m) + 0.15 * np.sin(4 * np.pi * freq * t)) * np.exp(-t / 1.2) * np.minimum(1, t / 0.004) * np.minimum(1, (d - t) / 0.08)
+
+def music_dembow(out, dur, bpm=96, seed=13):
+    """LATINO / REGGAETON: ritmo dembow (cassa dritta + rullante «tum-ta-tum-ta»), basso sub, chitarra pizzicata a riff.
+    Energica e ballabile: per meme, recap positivi, video veloci."""
+    beat = 60 / bpm; bar = 4 * beat; r = random.Random(seed); mix, add = _bus(dur)
+    ch = [[-12, -9, -5], [-16, -12, -9], [-19, -15, -12], [-14, -10, -7]]
+    riff = [0, 2, 1, 2, 0, 2, 1, 0]
+    for b in range(int(dur / bar) + 2):
+        t0 = b * bar; c = ch[b % 4]
+        for k in range(8):
+            add(_ks(_hz(c[riff[k]] + 12), beat * 0.6, 0.7, 0.992, b * 8 + k), t0 + k * beat / 2, 0.22)
+        add(np.sin(2 * np.pi * _hz(c[0] - 24) * _t(bar)) * _env(int(SR * bar), 0.01, bar / 2), t0, 0.45)
+        if b > 0:
+            for k in range(4):
+                add(_kick(), t0 + k * beat, 0.8)
+                add(_snare(), t0 + k * beat + 0.75 * beat, 0.5)
+                if k % 2 == 1: add(_snare(), t0 + k * beat, 0.45)
+            for k in range(8): add(_shaker(0.05, 120 + k), t0 + k * beat / 2, 0.35)
+    return _fin(out, mix, dur, lp=0.55)
+
+def music_piano(out, dur, bpm=72, seed=14):
+    """PIANO BALLAD: piano elettrico con arpeggio lento e melodia, basso morbido, nessuna batteria (solo uno schiocco leggero).
+    Emozionale e pulita: per storie personali, lezioni sugli errori, fine anno, regole per il 2027."""
+    beat = 60 / bpm; bar = 4 * beat; r = random.Random(seed); mix, add = _bus(dur)
+    ch = [[0, 4, 7], [-5, -1, 2], [-3, 0, 4], [-7, -3, 0]]   # Do Sol La- Fa
+    nb = int(dur / bar) + 2; mel = _melody(ch, nb, 4, r)
+    for b in range(nb):
+        t0 = b * bar; c = ch[b % 4]
+        add(_epiano(_hz(c[0] - 12), bar), t0, 0.4)
+        for k, s in enumerate([c[0], c[1], c[2], c[1] + 12, c[2], c[1], c[0] + 12, c[2]]):
+            add(_epiano(_hz(s), beat * 1.5), t0 + k * beat / 2, 0.16)
+        if b > 0:
+            for k, nt in enumerate(mel[b]):
+                if nt is not None: add(_epiano(_hz(nt), beat * 1.8), t0 + k * beat, 0.3)
+        if b > 1: add(0.2 * _hp(_noise(0.05, 130), 0.5) * _env(int(SR * 0.05), 0.001, 0.015), t0 + 2 * beat, 0.5)
+    return _fin(out, mix, dur, echo=(beat * 0.75, 0.2), lp=0.5)
+
+def music_pizzicato(out, dur, bpm=112, seed=15):
+    """PIZZICATO «INVESTIGATIVO»: archi pizzicati (Karplus-Strong) a passo felpato, contrabbasso staccato, timpano e triangolo.
+    Curiosa e furba, da «indagine»: per fuffa vs realtà, smascherare miti, quiz."""
+    beat = 60 / bpm; bar = 4 * beat; r = random.Random(seed); mix, add = _bus(dur)
+    ch = [[-12, -9, -5], [-14, -10, -7], [-16, -12, -9], [-17, -13, -10]]   # La- Sol Fa Mi (discesa)
+    for b in range(int(dur / bar) + 2):
+        t0 = b * bar; c = ch[b % 4]
+        steps = [c[0], c[1], c[2], c[1] + 12, c[2] + 12, c[1] + 12, c[2], c[1]]
+        for k, s in enumerate(steps):
+            if k in (3, 7) and r.random() < 0.4: continue
+            add(_ks(_hz(s + 12), beat * 0.4, 0.8, 0.985, b * 8 + k), t0 + k * beat / 2, 0.3)
+        add(_ks(_hz(c[0] - 12), beat * 0.6, 0.4, 0.99, 200 + b), t0, 0.6); add(_ks(_hz(c[2] - 12), beat * 0.6, 0.4, 0.99, 300 + b), t0 + 2 * beat, 0.5)
+        if b > 0:
+            add(np.sin(2 * np.pi * (_hz(c[0] - 24)) * _t(0.6)) * _env(int(SR * 0.6), 0.002, 0.25), t0, 0.6)
+            add(_bell(3520, 0.6, 2.76, 0.5, 0.3), t0 + 3 * beat, 0.08)
+    return _fin(out, mix, dur, echo=(beat * 0.5, 0.15), lp=0.5)
