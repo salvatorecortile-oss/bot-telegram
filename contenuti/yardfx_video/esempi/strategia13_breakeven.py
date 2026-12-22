@@ -1,4 +1,4 @@
-"""Strategia base #13 dom 27/12/2026: break-even e chiusure parziali. Struttura in 8 pezzi + invito in privato. ~54 s (regola nei primi 10 s).
+"""Strategia base #13 dom 27/12/2026: break-even e chiusure parziali. Struttura in 8 pezzi + invito in privato. ~60 s, velocità voce «giusta» (TEMPO 1.04), trade = «treid» (regola nei primi 10 s).
 Esempio didattico: entrata 3.600, 1R = 10 dollari. ACQUISTO: stop 3.590, a +1R (3.610) chiudo metà e stop all'entrata, resto al TP 2R (3.620).
 VENDITA: stop 3.610, a +1R (3.590) chiudo metà e stop all'entrata (sopra il prezzo), resto al TP 3.580.
 Trappola: stop a pareggio a +0,4R, il ritracciamento lo prende e poi il prezzo va al target. Come evitarla: solo dopo +1R e oltre un livello.
