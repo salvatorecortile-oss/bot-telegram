@@ -1410,7 +1410,7 @@ PRONUNCE = {
     'ema': 'èma', 'atr': 'atierre', 'h1': 'àcca uno', 'h4': 'àcca quattro', 'm15': 'èmme quindici', 'm5': 'èmme cinque',
     'xauusd': 'ics a u u ès di', 'limit': 'lìmit', 'link': 'link', 'bio': 'bìo', 'checklist': 'cèklist', 'stories': 'stòris',
     'follower': 'fòllower', 'community': 'comiùniti', 'retest': 'ritèst', 'news': 'niùs', 'spike': 'spàik', 'swing': 'suìng',
-    'scalping': 'scàlping', 'time': 'tàim', 'frame': 'frèim', 'pullback': 'pulbèk', 'pin': 'pin', 'bar': 'bàr', 'demo': 'dèmo', 'range': 'rèinj', 'setup': 'setàp', 'bull': 'bul', 'bear': 'bèar', 'gold': 'gòld', 'dollar': 'dòllar', 'ok': 'okèi', 'fvg': 'effevugì', 'target': 'tàrghet', 'short': 'sciòrt',
+    'scalping': 'scàlping', 'time': 'tàim', 'frame': 'frèim', 'pullback': 'pulbèk', 'pin': 'pin', 'bar': 'bàr', 'demo': 'dèmo', 'range': 'rèinj', 'setup': 'setàp', 'bull': 'bul', 'bear': 'bèar', 'gold': 'gòld', 'dollar': 'dòllar', 'ok': 'okèi', 'fvg': 'effevugì', 'target': 'tàrghet', 'short': 'sciòrt', 'engulfing': 'ingàlfing', 'change': 'cèinj', 'character': 'càrakter',
 }
 def _speak(tok):
     """parola dello script -> parole lette dalla voce (stessa punteggiatura attaccata in fondo)"""
