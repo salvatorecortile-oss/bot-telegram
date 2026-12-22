@@ -1,10 +1,10 @@
 import json, subprocess, re
 import os
 # Accorcia le pause della voce (voce_orig.mp3 + words_orig.json -> voce.mp3 + words.json). Si lancia dalla cartella del video.
-# Modo «veloce» (default): TEMPO=1.08. Modo «calmo»: CALMO=1 python3 trim.py -> velocità normale e pause più lunghe.
-CALMO = os.environ.get('CALMO') == '1'
-TEMPO = 1.0 if CALMO else 1.08
-KEEP_AFTER, KEEP_BEFORE = (0.25, 0.20) if CALMO else (0.22, 0.10)
+# Velocità «giusta» (regola del 22/12 di Salvatore): né troppo veloce né lenta, chiara per chi impara.
+# Voce accelerata del 4% (prima 8%) e pause fino a circa 0,37 s (prima 0,32).
+TEMPO = float(os.environ.get('TEMPO', '1.04'))
+KEEP_AFTER, KEEP_BEFORE = 0.22, 0.15
 w = json.load(open('words_orig.json'))
 out = subprocess.run(['ffmpeg','-i','voce_orig.mp3','-af','silencedetect=n=-45dB:d=0.25','-f','null','-'],capture_output=True,text=True).stderr
 st = [float(x) for x in re.findall(r'silence_start: ([\d.]+)', out)]; en = [float(x) for x in re.findall(r'silence_end: ([\d.]+)', out)]
