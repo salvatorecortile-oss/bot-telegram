@@ -58,6 +58,10 @@ STRATS = [
      ['H1: niente massimi e minimi crescenti, il prezzo rimbalza tra due livelli (laterale)', 'Su M15 la candela tocca la banda bassa e chiude dentro', 'Entro buy a mercato. Stop loss sotto il minimo', 'Take profit: la linea di mezzo'],
      ['H1: laterale, come per il buy', 'Su M15 la candela tocca la banda alta e chiude dentro', 'Entro sell a mercato. Stop loss sopra il massimo', 'Take profit: la linea di mezzo'],
      'Usarla quando parte un trend: le bande si allargano e le candele chiudono fuori, una dopo l\'altra', 'Se le bande si aprono, non opero contro'),
+    ('13', 'Break-even e chiusure parziali', "Gestione del trade · 1R = distanza tra entrata e stop loss (quanto rischio)",
+     ['Il prezzo sale di 1R dalla mia entrata', 'Chiudo metà posizione', "Sposto lo stop loss all'entrata (pareggio)", 'Il resto va al take profit (es. 2R)'],
+     ['Il prezzo scende di 1R dalla mia entrata', 'Chiudo metà posizione', "Sposto lo stop loss all'entrata, sopra il prezzo", 'Il resto va al take profit (es. 2R)'],
+     'Spostare lo stop a pareggio troppo presto: un piccolo ritracciamento ti chiude e poi il prezzo va al target senza di te', 'Sposto lo stop solo dopo +1R e solo quando il prezzo ha superato un livello'),
 ]
 PRIMA = ['Ho guardato la direzione su H1. Se è laterale, non opero',
          'So su quale time frame entro (di solito M15)',
