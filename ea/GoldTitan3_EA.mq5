@@ -5,7 +5,7 @@
 //|  Usare prima SOLO su conto DEMO.                                 |
 //+------------------------------------------------------------------+
 #property copyright "YardFX"
-#property version   "1.03"
+#property version   "1.04"
 #property description "FVG + Rimbalzo + MACD su XAUUSD M15 - sessione NY, chiusura a fine giornata"
 
 #include <Trade\Trade.mqh>
@@ -34,7 +34,7 @@ input double InpFvgMinGapATR   = 0.25;     // Gap minimo in ATR
 input int    InpFvgWindowBars  = 12;       // Candele M15 di validita' (12 = 3 ore)
 input int    InpFvgEMA         = 200;      // EMA filtro su M15
 input double InpFvgSL_ATR      = 3.0;      // Stop in ATR
-input double InpFvgTP_ATR      = 6.0;      // Take in ATR
+input double InpFvgTP_ATR      = 5.0;      // Take in ATR
 input bool   InpFvgAtrPrevBar  = true;     // ATR della candela 2 (come l'app) invece della 3
 
 //--- Candela grande (rimbalzo)
@@ -42,7 +42,7 @@ input group "Candela molto grande (rimbalzo)"
 input bool   InpUseRimb        = true;
 input double InpRimbATRMult    = 2.0;      // Candela > X volte l'ATR
 input double InpRimbNear       = 0.25;     // Chiusura nel 25% vicino a min/max
-input double InpRimbSL_USD     = 8.0;      // Stop in $
+input double InpRimbSL_USD     = 10.0;     // Stop in $
 input double InpRimbTP_USD     = 20.0;     // Take in $
 
 //--- MACD
@@ -54,6 +54,10 @@ input int    InpMacdSignal     = 5;
 input double InpMacdSL_ATR     = 1.5;      // Stop in ATR
 input double InpMacdTP_ATR     = 2.0;      // Take in ATR
 input bool   InpMacdOppExit    = true;     // Chiude al primo incrocio contrario
+input double InpMacdBE_ATR     = 0.5;      // Break-even quando guadagna X ATR (0 = spento)
+input double InpMacdBEOff_ATR  = 0.1;      // Stop a break-even: ingresso + X ATR (copre lo spread)
+input string InpMacdSkipFrom   = "15:15";  // Niente ingressi MACD da (ora server, "" = spento)
+input string InpMacdSkipTo     = "15:45";  // ...fino a (dati USA delle 14:30 italiane)
 
 //--- costanti
 #define S_FVG  1
@@ -67,6 +71,7 @@ string SN[4] = {"", "FVG", "RIMBALZO", "MACD"};
 CTrade   trade;
 int      hH1Fast = INVALID_HANDLE, hH1Slow = INVALID_HANDLE;
 int      sessStart = 900, sessEnd = 1350;
+int      macdSkipFrom = -1, macdSkipTo = -1;
 datetime lastBarTime = 0;
 datetime busyUntil[4];      // tempo della candela in cui la posizione si e' chiusa
 bool     hadPos[4];
@@ -269,7 +274,11 @@ bool OpenTrade(int s, int dir, double slDist, double tpDist, double sigPrice, do
                       : trade.Sell(InpLot, _Symbol, 0, sl, tp, SN[s]));
    if(ok && (trade.ResultRetcode() == TRADE_RETCODE_DONE || trade.ResultRetcode() == TRADE_RETCODE_PLACED))
      {
-      Log(s, "APERTO", dir, sigPrice, trade.ResultPrice(), sl, tp, atr, "");
+      double fill = trade.ResultPrice();
+      if(fill <= 0 && trade.ResultDeal() > 0 && HistoryDealSelect(trade.ResultDeal()))
+         fill = HistoryDealGetDouble(trade.ResultDeal(), DEAL_PRICE);
+      if(fill <= 0) fill = price;
+      Log(s, "APERTO", dir, sigPrice, fill, sl, tp, atr, "");
       hadPos[s] = true;
       return true;
      }
@@ -479,10 +488,52 @@ void MacdOnBar(int i)
    if(R[i].time <= busyUntil[S_MACD]) return;
    if(!InSess(R[i].time) || !BeforeSessEndNow()) return;
    double a = ATRv[i];
+   if(macdSkipFrom >= 0 && ((up && MACv[i] > 0) || (dn && MACv[i] < 0)))
+     {
+      int m = MinOfDay(iTime(_Symbol, PERIOD_M15, 0));
+      if(m >= macdSkipFrom && m < macdSkipTo)
+        {
+         Log(S_MACD, "SALTATO", (up ? 1 : -1), R[i].close, 0, 0, 0, a,
+             "fascia " + InpMacdSkipFrom + "-" + InpMacdSkipTo + " (dati USA)");
+         return;
+        }
+     }
    if(up && MACv[i] > 0)
       OpenTrade(S_MACD, 1, InpMacdSL_ATR * a, InpMacdTP_ATR * a, R[i].close, a);
    else if(dn && MACv[i] < 0)
       OpenTrade(S_MACD, -1, InpMacdSL_ATR * a, InpMacdTP_ATR * a, R[i].close, a);
+  }
+
+//+------------------------------------------------------------------+
+//| MACD: break-even. Quando l'operazione guadagna InpMacdBE_ATR x    |
+//| ATR (ATR dell'ingresso, ricavato da TP), lo stop va a ingresso +  |
+//| InpMacdBEOff_ATR x ATR. Si sposta una sola volta, mai indietro.   |
+//+------------------------------------------------------------------+
+void MacdBreakEven()
+  {
+   if(InpMacdBE_ATR <= 0 || InpMacdTP_ATR <= 0) return;
+   ulong tk;
+   if(!HasPos(S_MACD, tk) || !PositionSelectByTicket(tk)) return;
+   double open = PositionGetDouble(POSITION_PRICE_OPEN);
+   double sl   = PositionGetDouble(POSITION_SL);
+   double tp   = PositionGetDouble(POSITION_TP);
+   if(tp <= 0) return;                          // TP tolto a mano: non so l'ATR, non tocco
+   bool   buy  = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
+   double atr  = MathAbs(tp - open) / InpMacdTP_ATR;
+   double bid  = SymbolInfoDouble(_Symbol, SYMBOL_BID);
+   double ask  = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
+   double gain = (buy ? bid - open : open - ask);
+   if(gain < InpMacdBE_ATR * atr) return;
+   double be = NormalizeDouble(open + (buy ? 1 : -1) * InpMacdBEOff_ATR * atr, _Digits);
+   if(buy ? (sl >= be - _Point) : (sl > 0 && sl <= be + _Point)) return;   // gia' a break-even
+   double minDist = (SymbolInfoInteger(_Symbol, SYMBOL_TRADE_STOPS_LEVEL) + 1) * _Point;
+   if(buy ? (bid - be < minDist) : (be - ask < minDist)) return;           // troppo vicino: riprova dopo
+   static datetime lastTry = 0;                 // se il broker rifiuta, riprova ogni 10 secondi
+   if(TimeCurrent() - lastTry < 10) return;
+   lastTry = TimeCurrent();
+   trade.SetExpertMagicNumber(MagicOf(S_MACD));
+   if(trade.PositionModify(tk, be, tp))
+      Log(S_MACD, "BREAK-EVEN", (buy ? 1 : -1), 0, open, be, tp, atr, "stop spostato a ingresso");
   }
 
 //+------------------------------------------------------------------+
@@ -494,6 +545,8 @@ void ShowStatus()
    for(int s = 1; s <= 3; s++)
       txt += SN[s] + ": " + (HasPos(s) ? "IN POSIZIONE" : "in attesa") + "\n";
    txt += "Gap FVG attivi: " + IntegerToString(ArraySize(gaps));
+   if(InpMacdBE_ATR > 0) txt += "\nMACD: break-even a +" + DoubleToString(InpMacdBE_ATR, 2) + " ATR";
+   if(macdSkipFrom >= 0) txt += "\nMACD: niente ingressi " + InpMacdSkipFrom + "-" + InpMacdSkipTo;
    Comment(txt);
   }
 
@@ -502,6 +555,17 @@ int OnInit()
   {
    sessStart = ParseHM(InpSessionStart);
    sessEnd   = ParseHM(InpSessionEnd);
+   macdSkipFrom = -1; macdSkipTo = -1;
+   if(InpMacdSkipFrom != "" && InpMacdSkipTo != "")
+     {
+      macdSkipFrom = ParseHM(InpMacdSkipFrom);
+      macdSkipTo   = ParseHM(InpMacdSkipTo);
+      if(macdSkipFrom < 0 || macdSkipTo <= macdSkipFrom)
+        {
+         Print("Fascia MACD non valida (InpMacdSkipFrom/InpMacdSkipTo)");
+         return INIT_PARAMETERS_INCORRECT;
+        }
+     }
    if(sessStart < 0 || sessEnd < 0 || sessStart >= sessEnd)
      {
       Print("Orari di sessione non validi");
@@ -551,6 +615,7 @@ void OnTick()
   {
    EodCheck();
    TrackBusy();
+   MacdBreakEven();
 
    static bool lastPaused = false;
    bool p = IsPaused();

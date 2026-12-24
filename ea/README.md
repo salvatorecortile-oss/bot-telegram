@@ -80,10 +80,18 @@ Replica la logica del bot del video: ordini **BUY STOP** e **SELL STOP** sempre 
 
 ---
 
-# GoldTitan3 — EA MT5 (v1.03)
+# GoldTitan3 — EA MT5 (v1.04)
 
 3 strategie su XAUUSD M15 (Fair Value Gap, Candela grande/rimbalzo, Incrocio MACD), sessione 15:00–22:30 ora
 server, chiusura di tutto a fine sessione. Magic 770001/770002/770003 (`InpMagicBase` + 1/2/3).
+
+**v1.04** (dal backtest di 2 anni, spread 0,48 $):
+- valori di partenza: FVG TP 5 × ATR (`InpFvgTP_ATR`), Rimbalzo SL 10 $ (`InpRimbSL_USD`);
+- MACD break-even: quando l'operazione guadagna 0,5 × ATR lo stop va a ingresso + 0,1 × ATR
+  (`InpMacdBE_ATR`, 0 = spento; `InpMacdBEOff_ATR`). Si sposta una volta sola;
+- MACD: niente ingressi tra le 15:15 e le 15:45 ora server, i dati USA delle 14:30 italiane
+  (`InpMacdSkipFrom` / `InpMacdSkipTo`, vuoti = spento);
+- nel log la colonna "Prezzo eseguito" ora riporta il prezzo vero (prima era 0).
 
 **Pausa da Telegram (v1.03):** input `InpPauseFile` (default `GoldTitan3_pausa.txt`, vuoto = spento). Se nella
 cartella `MQL5\Files` del terminale esiste quel file, l'EA non apre trade nuovi (sul grafico compare
