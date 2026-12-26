@@ -1406,7 +1406,7 @@ def red_silhouette_bg(t):
 PRONUNCE = {
     'buy': 'bai', 'sell': 'sèl', 'trade': 'treid', 'trader': 'tréider', 'trading': 'tréding', 'take': 'téik', 'profit': 'pròfit',
     'stop': 'stòp', 'loss': 'lòs', 'break-even': 'bréik ìven', 'breakeven': 'bréik ìven', 'spread': 'sprèd', 'pips': 'pips',
-    'trend': 'trènd', 'fed': 'Fèd', 'cpi': 'cipiì', 'nfp': 'ennèffepì', 'pce': 'picìi', 'ppi': 'pipiì', 'pmi': 'piemmeì', 'pil': 'pil', 'rsi': 'erresseì',
+    'trend': 'trènd', 'fed': 'Fèd', 'cpi': 'cipiì', 'nfp': 'ennèffepì', 'pce': 'picìi', 'ppi': 'pipiì', 'pmi': 'piemmeì', 'pil': 'pil', 'rsi': 'èrre èsse ì',
     'ema': 'èma', 'atr': 'atierre', 'h1': 'àcca uno', 'h4': 'àcca quattro', 'm15': 'èmme quindici', 'm5': 'èmme cinque',
     'xauusd': 'ics a u u ès di', 'limit': 'lìmit', 'link': 'link', 'bio': 'bìo', 'checklist': 'cèklist', 'stories': 'stòris',
     'follower': 'fòllower', 'community': 'comiùniti', 'retest': 'ritèst', 'news': 'niùs', 'spike': 'spàik', 'swing': 'suìng',
@@ -1432,16 +1432,38 @@ def voice_speechify(script_path, out_dir, voice='salvatore', gap=0.45, model='si
     `gap` non si usa più (resta per compatibilità). La chiave API NON sta qui: la mette il proxy della sessione."""
     txt = open(script_path).read().strip(); paras = [p.strip() for p in txt.split('\n\n') if p.strip()]
     toks = [x for p in paras for x in p.split()]; spoken = [_speak(x) for x in toks]
-    text = '\n\n'.join(' '.join(w for x in p.split() for w in _speak(x)) for p in paras)
-    body = json.dumps({"input": text, "voice_id": voice, "audio_format": "wav", "language": "it-IT", "model": model})
-    r = subprocess.run(['curl', '-sS', '-X', 'POST', 'https://api.speechify.ai/v1/audio/speech', '-H', 'Content-Type: application/json', '-d', body], capture_output=True, text=True)
-    j = json.loads(r.stdout); used = j.get('billable_characters_count', 0)
-    wav = os.path.join(out_dir, '_voce.wav'); open(wav, 'wb').write(base64.b64decode(j['audio_data']))
-    ws = []
-    def walk(n):
-        if n.get('type') == 'word': ws.append(n)
-        for c in n.get('chunks', []) or []: walk(c)
-    walk(j['speech_marks'])
+    # Speechify accetta al massimo 2000 caratteri per richiesta (scoperto il 26/12 con le 13 strategie): divido i paragrafi
+    # in gruppi sotto i 1800 caratteri, chiedo una voce per gruppo e le unisco con 0,5 s di pausa, spostando i tempi.
+    sp_paras = [' '.join(w for x in p.split() for w in _speak(x)) for p in paras]
+    groups = [[]]
+    for p in sp_paras:
+        if groups[-1] and len('\n\n'.join(groups[-1] + [p])) > 1800: groups.append([])
+        groups[-1].append(p)
+    wav = os.path.join(out_dir, '_voce.wav'); used = 0; ws = []; off = 0.0; parts = []
+    for gi, g in enumerate(groups):
+        body = json.dumps({"input": '\n\n'.join(g), "voice_id": voice, "audio_format": "wav", "language": "it-IT", "model": model})
+        r = subprocess.run(['curl', '-sS', '-X', 'POST', 'https://api.speechify.ai/v1/audio/speech', '-H', 'Content-Type: application/json', '-d', body], capture_output=True, text=True)
+        j = json.loads(r.stdout)
+        if 'audio_data' not in j: raise RuntimeError(f'Speechify: {r.stdout[:300]}')
+        used += j.get('billable_characters_count', 0)
+        raw = os.path.join(out_dir, f'_voce_raw{gi}.wav'); open(raw, 'wb').write(base64.b64decode(j['audio_data']))
+        part = os.path.join(out_dir, f'_voce_{gi}.wav')   # l'header WAV di Speechify ha la lunghezza «infinita»: lo riscrivo con ffmpeg
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', raw, '-ac', '1', '-ar', '44100', '-c:a', 'pcm_s16le', part], check=True); os.remove(raw)
+        dur = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', part], capture_output=True, text=True).stdout)
+        if gi: off += 0.5
+        gw = []
+        def walk(n):
+            if n.get('type') == 'word': gw.append(n)
+            for c in n.get('chunks', []) or []: walk(c)
+        walk(j['speech_marks'])
+        for w in gw: w = dict(w); w['start_time'] += off * 1000; w['end_time'] += off * 1000; ws.append(w)
+        off += dur; parts.append(part)
+    if len(parts) == 1: os.replace(parts[0], wav)
+    else:
+        ins = sum([['-i', p] for p in parts], []); n = len(parts)
+        flt = ''.join(f'[{k}]apad=pad_dur=0.5[p{k}];' for k in range(n - 1)) + ''.join(f'[p{k}]' if k < n - 1 else f'[{k}]' for k in range(n)) + f'concat=n={n}:v=0:a=1'
+        subprocess.run(['ffmpeg', '-v', 'error', '-y'] + ins + ['-filter_complex', flt, '-c:a', 'pcm_s16le', wav], check=True)
+        for p in parts: os.remove(p)
     ex = []   # a volte Speechify unisce due parole in un solo segno (es. '3641 mi'): le divido a tempo uguale
     for w in ws:
         parts = str(w.get('value', '')).split()
