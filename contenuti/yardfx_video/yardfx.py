@@ -1746,6 +1746,20 @@ def zoom_to(img, box, prog, out_size=(W, H)):
     return img.crop((int(fx0), int(fy0), int(fx0 + fw), int(fy0 + fh))).resize(out_size, Image.LANCZOS)
 
 
+def story_video(src, max_s=59.0):
+    """Video per la STORIA Instagram (regola fissa dal 29/12): Instagram rifiuta intere le storie oltre 60 s
+    caricate da Zernio. Se src dura al massimo max_s restituisce src, altrimenti crea <nome>_storia59.mp4
+    con i primi max_s secondi e restituisce quel percorso."""
+    import subprocess, os
+    dur = float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', src]).decode().strip())
+    if dur <= max_s:
+        return src
+    out = os.path.splitext(src)[0] + '_storia59.mp4'
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-t', str(max_s), '-c:v', 'libx264', '-preset', 'fast', '-crf', '18',
+                    '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out], check=True)
+    return out
+
+
 def cover_frame(img, top=240, bot=1680):
     """Cornice oro arrotondata con alone per le copertine (scelta da Salvatore il 13/12, variante C).
     Sta nella fascia 3:4 (y 240-1680) che TikTok e Instagram mostrano nella griglia del profilo,
